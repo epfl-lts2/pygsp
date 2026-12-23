@@ -175,9 +175,10 @@ def interpolate(G, f_subsampled, keep_inds, order=100, reg_eps=0.005, **kwargs):
 
     """
     L_reg = G.L + reg_eps * sparse.eye(G.N)
-    K_reg = getattr(G.mr, "K_reg", kron_reduction(L_reg, keep_inds))
+    mr = getattr(G, "mr", None)
+    K_reg = getattr(mr, "K_reg", kron_reduction(L_reg, keep_inds))
     green_kernel = getattr(
-        G.mr, "green_kernel", filters.Filter(G, lambda x: 1.0 / (reg_eps + x))
+        mr, "green_kernel", filters.Filter(G, lambda x: 1.0 / (reg_eps + x))
     )
 
     alpha = K_reg.dot(f_subsampled)
