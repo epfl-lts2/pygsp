@@ -178,7 +178,10 @@ class FourierMixIn:
         # Smallest eigenvalue should be zero: correct numerical errors.
         # Eigensolver might sometimes return small negative values, which
         # filter's implementations may not anticipate. Better for plotting too.
-        assert -1e-5 < self._e[0] < 1e-5
+        # Round-off grows with the scale of the Laplacian.
+        upper_bound = self._get_upper_bound()
+        tol = max(1e-5, 10 * np.finfo(self._e.dtype).eps * upper_bound)
+        assert -tol < self._e[0] < tol
         self._e[0] = 0
 
         # we set the first eigenvector to have positive values:
@@ -186,7 +189,7 @@ class FourierMixIn:
             self._U[0, :] = -self._U[0, :]
 
         # Bounded spectrum.
-        assert self._e[-1] <= self._get_upper_bound() + 1e-5
+        assert self._e[-1] <= upper_bound + tol
 
         assert np.max(self._e) == self._e[-1]
         if n_eigenvectors == self.N:
