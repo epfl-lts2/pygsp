@@ -92,6 +92,7 @@ jobs:
     - name: Run tests with coverage
       shell: bash -l {0}
       run: |
+        export QT_QPA_PLATFORM=offscreen
         export MPLBACKEND=agg
         coverage run --branch --source pygsp -m pytest
         coverage report
