@@ -415,3 +415,11 @@ def test_approximations(test_graph, test_signal):
 
     with pytest.raises(ValueError):
         f.filter(test_signal, method="lanczos")
+
+
+def test_approximation_scalar_kernel(test_graph, test_signal):
+    f = filters.Filter(test_graph, lambda x: 2.0)
+    s1 = f.filter(test_signal, method="exact")
+    s2 = f.filter(test_signal, method="chebyshev")
+    np.testing.assert_allclose(s1, 2 * test_signal)
+    np.testing.assert_allclose(s2, 2 * test_signal)

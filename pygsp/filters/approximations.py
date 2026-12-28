@@ -45,12 +45,10 @@ def compute_cheby_coeff(f, m=30, N=None, *args, **kwargs):
 
     tmpN = np.arange(N)
     num = np.cos(np.pi * (tmpN + 0.5) / N)
+    # A constant kernel can return a scalar.
+    y = np.broadcast_to(f._kernels[i](a1 * num + a2), num.shape)
     for o in range(m + 1):
-        c[o] = (
-            2.0
-            / N
-            * np.dot(f._kernels[i](a1 * num + a2), np.cos(np.pi * o * (tmpN + 0.5) / N))
-        )
+        c[o] = 2.0 / N * np.dot(y, np.cos(np.pi * o * (tmpN + 0.5) / N))
 
     return c
 
