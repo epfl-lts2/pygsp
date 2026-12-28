@@ -27,6 +27,9 @@ class Filter:
     kernels : function or list of functions
         A (list of) function(s) defining the filter bank in the Fourier domain.
         One function per filter.
+        Each function takes an array of frequencies and returns an array of the
+        same shape. A constant filter can return a scalar instead, for example
+        ``lambda x: 2.0``.
 
     Attributes
     ----------
@@ -750,9 +753,9 @@ class Filter:
             )
 
         def kernel(g, i, x):
-            y = g.evaluate(x).T
+            y = np.moveaxis(g.evaluate(x), 0, -1)
             z = np.linalg.pinv(np.expand_dims(y, axis=-1)).squeeze(axis=-2)
-            return z[:, i]  # Return one filter.
+            return z[..., i]  # Return one filter.
 
         kernels = [partial(kernel, self, i) for i in range(self.n_filters)]
 
