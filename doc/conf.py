@@ -61,6 +61,12 @@ exclude_patterns = ["_build"]
 source_suffix = ".rst"
 master_doc = "index"
 
+# External services that return 403 in CI (no binder/coveralls configuration), ignore in linkcheck
+linkcheck_ignore = [
+    r"https://mybinder\.org/.*",
+    r"https://coveralls\.io/.*",
+]
+
 project = "PyGSP"
 version = pygsp.__version__
 release = pygsp.__version__
