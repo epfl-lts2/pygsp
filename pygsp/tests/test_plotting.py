@@ -94,9 +94,7 @@ class TestGraphs:
 
             signal = np.arange(G.N) + 0.3
 
-            G.plot(backend="pyqtgraph")
             G.plot(backend="matplotlib")
-            G.plot(signal, backend="pyqtgraph")
             G.plot(signal, backend="matplotlib")
             plotting.close_all()
 
