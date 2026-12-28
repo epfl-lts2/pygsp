@@ -6,6 +6,12 @@ All notable changes to this project will be documented in this file.
 The format is based on `Keep a Changelog <https://keepachangelog.com>`_
 and this project adheres to `Semantic Versioning <https://semver.org>`_.
 
+Unreleased
+----------
+
+* Fixed ``utils.resistance_distance``, which returned wrong distances when
+  round-off hid the singularity of the Laplacian.
+
 0.6.0 (2025-09-11)
 ------------------
 
