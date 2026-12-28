@@ -6,6 +6,16 @@ All notable changes to this project will be documented in this file.
 The format is based on `Keep a Changelog <https://keepachangelog.com>`_
 and this project adheres to `Semantic Versioning <https://semver.org>`_.
 
+Unreleased
+----------
+
+* Drop Python 3.8 support (requires-python now >=3.9).
+* Pin pyqtgraph >=0.14.0 to resolve OpenGL segfault on Linux with
+  graph-tool and Python 3.12.
+* Add Python 3.13 to the CI test matrix.
+* Restore ``backend="pyqtgraph"`` plotting tests now that the segfault
+  is resolved.
+
 0.6.0 (2025-09-11)
 ------------------
 
