@@ -7,7 +7,7 @@ name = "PyGSP"
 version = "0.6.1"
 description = "Graph Signal Processing in Python"
 readme = "README.rst"
-requires-python = ">=3.8"
+requires-python = ">=3.9"
 license = {text = "BSD"}
 keywords = ["graph", "signal", "processing"]
 authors = [
