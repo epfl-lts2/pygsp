@@ -52,17 +52,7 @@ jobs:
     - name: Install graph-tool via conda
       shell: bash -l {0}
       run: |
-        set +e
-        conda install -c conda-forge graph-tool 2>&1 | tail -5
-        CONDA_EXIT=$?
-        set -e
-        if [ $CONDA_EXIT -ne 0 ]; then
-          echo "graph-tool installation failed, will use networkx-only tests"
-          echo "GRAPH_TOOL_AVAILABLE=false" >> $GITHUB_ENV
-        else
-          echo "graph-tool installed successfully"
-          echo "GRAPH_TOOL_AVAILABLE=true" >> $GITHUB_ENV
-        fi
+        conda install -c conda-forge graph-tool
 
     - name: Verify graph-tool installation
       shell: bash -l {0}
@@ -132,17 +122,7 @@ jobs:
     - name: Install graph-tool via conda
       shell: bash -l {0}
       run: |
-        set +e
-        conda install -c conda-forge graph-tool 2>&1 | tail -5
-        CONDA_EXIT=$?
-        set -e
-        if [ $CONDA_EXIT -ne 0 ]; then
-          echo "graph-tool installation failed, will use networkx-only tests"
-          echo "GRAPH_TOOL_AVAILABLE=false" >> $GITHUB_ENV
-        else
-          echo "graph-tool installed successfully"
-          echo "GRAPH_TOOL_AVAILABLE=true" >> $GITHUB_ENV
-        fi
+        conda install -c conda-forge graph-tool
 
     - name: Verify graph-tool installation
       shell: bash -l {0}
