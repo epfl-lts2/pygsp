@@ -54,8 +54,8 @@ dev = [
     "pyunlocbox>=0.6.1",
     # Plot graphs, signals, and filters
     "matplotlib",
-    # Interactive graph visualization
-    "pyqtgraph",
+    # Interactive graph visualization (>=0.14.0 resolves OpenGL segfault on Linux)
+    "pyqtgraph>=0.14.0",
     "PyOpenGL",
     "PyQt6",
     # Run the tests
@@ -98,7 +98,7 @@ docs = [
 
 plot = [
     "matplotlib",
-    "pyqtgraph",
+    "pyqtgraph>=0.14.0",
     "PyOpenGL",
     "PyQt6",
 ]
