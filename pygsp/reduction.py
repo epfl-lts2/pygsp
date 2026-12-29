@@ -205,7 +205,7 @@ def graph_multiresolution(
     G : Graph structure
         The graph to reduce.
     levels : int
-        Number of level of decomposition
+        Number of level of decomposition. Every level needs at least two nodes.
     lambd : float
         Stability parameter. It adds self loop to the graph to give the
         algorithm some stability (default = 0.025). [UNUSED?!]
@@ -255,6 +255,12 @@ def graph_multiresolution(
     Gs[0].mr = {"idx": np.arange(G.N), "orig_idx": np.arange(G.N)}
 
     for i in range(levels):
+        too_many_levels = ValueError(
+            f"Level {i + 1} would have less than two nodes, use at most {i} level(s)."
+        )
+        if Gs[i].N <= 2:
+            raise too_many_levels
+
         if downsampling_method == "largest_eigenvector":
             if Gs[i]._U is not None:
                 V = Gs[i].U[:, -1]
@@ -263,6 +269,8 @@ def graph_multiresolution(
 
             V *= np.sign(V[0])
             ind = np.nonzero(V >= 0)[0]
+            if len(ind) < 2:
+                raise too_many_levels
 
         else:
             raise NotImplementedError("Unknown graph downsampling method.")
@@ -342,7 +350,9 @@ def kron_reduction(G, ind):
     L_out_in = L[np.ix_(ind_comp, ind)].tocsc()
     L_comp = L[np.ix_(ind_comp, ind_comp)].tocsc()
 
-    Lnew = L_red - L_in_out.dot(linalg.spsolve(L_comp, L_out_in))
+    # The solution is a flat array when only one node is kept.
+    solution = sparse.csc_matrix(linalg.spsolve(L_comp, L_out_in))
+    Lnew = L_red - L_in_out.dot(solution.reshape(L_out_in.shape))
 
     # Make the laplacian symmetric if it is almost symmetric!
     if np.abs(Lnew - Lnew.T).sum() < np.spacing(1) * np.abs(Lnew).sum():
