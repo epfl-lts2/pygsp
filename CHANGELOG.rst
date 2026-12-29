@@ -16,6 +16,8 @@ Unreleased
 * Add Python 3.13 to the CI test matrix.
 * Restore ``backend="pyqtgraph"`` plotting tests now that the segfault
   is resolved.
+* Fixed ``utils.resistance_distance``, which returned wrong distances when
+  round-off hid the singularity of the Laplacian.
 
 0.6.0 (2025-09-11)
 ------------------
