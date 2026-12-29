@@ -6,11 +6,6 @@ import pytest
 from pygsp import graphs, reduction
 
 
-@pytest.fixture
-def rng():
-    return np.random.default_rng(42)
-
-
 @pytest.mark.parametrize("method", ["exact", "chebyshev"])
 def test_interpolate_without_multiresolution(method):
     G = graphs.Path(5)
