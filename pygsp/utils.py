@@ -164,12 +164,13 @@ def resistance_distance(G):
             raise ValueError("Need a combinatorial Laplacian.")
         L = G.L.tocsc()
 
-    try:
-        pseudo = sparse.linalg.inv(L)
-    except RuntimeError:
-        pseudo = sparse.lil_matrix(np.linalg.pinv(L.toarray()))
-
+    # The Laplacian is singular: its pseudo-inverse is required. The cutoff
+    # scales with N so that round-off in the zero eigenvalue is discarded.
     N = np.shape(L)[0]
+    rcond = N * np.finfo(float).eps
+    pseudo = np.linalg.pinv(L.toarray(), rcond=rcond, hermitian=True)
+    pseudo = sparse.csc_matrix(pseudo)
+
     d = sparse.csc_matrix(pseudo.diagonal())
     rd = (
         sparse.kron(d, sparse.csc_matrix(np.ones((N, 1)))).T
