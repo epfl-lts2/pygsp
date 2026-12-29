@@ -9,7 +9,8 @@ and this project adheres to `Semantic Versioning <https://semver.org>`_.
 Unreleased
 ----------
 
-* Drop Python 3.8 support (requires-python now >=3.9).
+* Drop Python 3.8 and 3.9 support (requires-python now >=3.10).
+  pyqtgraph >=0.14.0 requires Python >=3.10.
 * Pin pyqtgraph >=0.14.0 to resolve OpenGL segfault on Linux with
   graph-tool and Python 3.12.
 * Add Python 3.13 to the CI test matrix.
