@@ -24,11 +24,8 @@ logger = utils.build_logger(__name__)
 
 
 def _analysis(g, s, **kwargs):
-    # TODO: that is the legacy analysis method.
-    s = g.filter(s, **kwargs)
-    while s.ndim < 3:
-        s = np.expand_dims(s, 1)
-    return s.swapaxes(1, 2).reshape(-1, s.shape[1], order="F")
+    # The filter drops the dimension of a single column.
+    return g.filter(s, **kwargs).reshape(np.shape(s))
 
 
 def graph_sparsify(M, epsilon, maxiter=10, seed=None):
@@ -180,9 +177,7 @@ def interpolate(G, f_subsampled, keep_inds, order=100, reg_eps=0.005, **kwargs):
     f_interpolated = np.zeros((G.N, *np.shape(f_subsampled)[1:]))
     f_interpolated[keep_inds] = alpha
 
-    # The filter drops the dimension of a single column.
-    shape = f_interpolated.shape
-    return green_kernel.filter(f_interpolated, order=order, **kwargs).reshape(shape)
+    return _analysis(green_kernel, f_interpolated, order=order, **kwargs)
 
 
 def graph_multiresolution(
@@ -430,8 +425,7 @@ def pyramid_analysis(Gs, f, **kwargs):
 
     for i in range(levels):
         # Low pass the signal
-        s_low = filters.Filter(Gs[i], h_filters[i]).filter(ca[i], **kwargs)
-        s_low = s_low.reshape(np.shape(ca[i]))
+        s_low = _analysis(filters.Filter(Gs[i], h_filters[i]), ca[i], **kwargs)
         # Keep only the coefficient on the selected nodes
         ca.append(s_low[Gs[i + 1].mr["idx"]])
         # Compute prediction
