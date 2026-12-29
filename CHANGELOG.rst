@@ -23,6 +23,8 @@ Unreleased
   (``QT_OPENGL=software``, ``LIBGL_ALWAYS_SOFTWARE=1``) and disabling
   OpenGL in pyqtgraph (``pg.setConfigOption('useOpenGL', False)``).
   Re-added ``backend="pyqtgraph"`` plotting tests.
+* Added ``__repr__`` doctest examples to all graph and filter classes,
+  showing the output of ``repr()`` for each class (PR #79).
 
 0.6.0 (2025-09-11)
 ------------------
