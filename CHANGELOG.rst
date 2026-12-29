@@ -11,6 +11,9 @@ Unreleased
 
 * Fixed ``utils.resistance_distance``, which returned wrong distances when
   round-off hid the singularity of the Laplacian.
+* Fixed ``test_fourier_basis`` sign flip handling on the first eigenvector
+  (``eigsh`` may return the constant eigenvector with a negative sign on
+  some platforms), using ``np.abs()`` consistent with line 321.
 
 0.6.0 (2025-09-11)
 ------------------
