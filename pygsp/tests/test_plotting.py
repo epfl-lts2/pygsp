@@ -76,6 +76,10 @@ class TestGraphs:
                 Gs.append(Graph(img=test_image, patch_shape=(3, 3)))
             elif classname == "LineGraph":
                 Gs.append(Graph(graphs.Sensor(20, seed=42)))
+            elif classname == "LearnedFromSmoothSignals":
+                Xin = np.random.default_rng(0).normal(size=(100, 50))
+                coords = np.random.default_rng(1).uniform(size=(100, 2))
+                Gs.append(Graph(Xin, coords=coords))
             else:
                 Gs.append(Graph())
 
