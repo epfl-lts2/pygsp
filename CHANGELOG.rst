@@ -34,6 +34,11 @@ Unreleased
 * Pin pyqtgraph to >=0.14.0 and drop Python 3.8 and 3.9 support
   (requires-python now >=3.10), since pyqtgraph >=0.14.0 requires
   Python >=3.10.
+* Added ``pygsp/_nearest_neighbor.py`` with a ``nearest_neighbor()`` function
+  supporting k-NN and radius searches across multiple backends
+  (scipy-pdist, scipy-kdtree, scipy-ckdtree, flann, nmslib), plus
+  ``sparse_distance_matrix()`` and ``distances_from_edge_mask()`` helpers
+  (PR #43).
 
 0.6.0 (2025-09-11)
 ------------------
