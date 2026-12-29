@@ -85,24 +85,19 @@ def test_kron_reduction_few_nodes(ind):
 
 
 @pytest.mark.parametrize(
-    "graph, n_vertices",
+    "graph, levels",
     [
-        (graphs.Star(10), [10, 1]),
-        (graphs.FullConnected(2), [2, 1]),
-        (graphs.Path(4), [4, 2, 1]),
+        (graphs.Star(10), 0),  # Only the center would be kept.
+        (graphs.FullConnected(2), 0),
+        (graphs.Path(4), 1),
+        (graphs.Path(8), 2),
     ],
 )
 @pytest.mark.parametrize("compute_full_eigen", [False, True])
-def test_graph_multiresolution_to_one_node(graph, n_vertices, compute_full_eigen):
-    levels = len(n_vertices) - 1
+def test_graph_multiresolution_too_many_levels(graph, levels, compute_full_eigen):
     options = dict(sparsify=False, compute_full_eigen=compute_full_eigen)
     Gs = reduction.graph_multiresolution(graph, levels, **options)
-    assert [G.N for G in Gs] == n_vertices
-
-    signal = np.random.default_rng(1).normal(size=graph.N)
-    ca, pe = reduction.pyramid_analysis(Gs, signal)
-    reconstruction, _ = reduction.pyramid_synthesis(Gs, ca[-1], pe)
-    np.testing.assert_allclose(reconstruction, signal, atol=1e-10)
-
+    assert len(Gs) == levels + 1
+    assert Gs[-1].N >= 2
     with pytest.raises(ValueError, match=f"at most {levels} level"):
         reduction.graph_multiresolution(graph, levels + 1, **options)

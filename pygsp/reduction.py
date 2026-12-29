@@ -205,8 +205,7 @@ def graph_multiresolution(
     G : Graph structure
         The graph to reduce.
     levels : int
-        Number of level of decomposition. A graph with one node can't be reduced
-        any further.
+        Number of level of decomposition. Every level needs at least two nodes.
     lambd : float
         Stability parameter. It adds self loop to the graph to give the
         algorithm some stability (default = 0.025). [UNUSED?!]
@@ -249,28 +248,29 @@ def graph_multiresolution(
 
     if compute_full_eigen:
         G.compute_fourier_basis()
-    elif G.L.nnz > 0:
+    else:
         G.estimate_lmax()
 
     Gs = [G]
     Gs[0].mr = {"idx": np.arange(G.N), "orig_idx": np.arange(G.N)}
 
     for i in range(levels):
-        if Gs[i].L.nnz == 0:
-            raise ValueError(
-                f"The graph has no edges left to reduce, use at most {i} level(s)."
-            )
+        too_many_levels = ValueError(
+            f"Level {i + 1} would have less than two nodes, use at most {i} level(s)."
+        )
+        if Gs[i].N <= 2:
+            raise too_many_levels
 
         if downsampling_method == "largest_eigenvector":
             if Gs[i]._U is not None:
                 V = Gs[i].U[:, -1]
-            elif Gs[i].N < 3:  # Too small for eigs.
-                V = np.linalg.eigh(Gs[i].L.toarray())[1][:, -1]
             else:
                 V = linalg.eigs(Gs[i].L, 1)[1][:, 0]
 
             V *= np.sign(V[0])
             ind = np.nonzero(V >= 0)[0]
+            if len(ind) < 2:
+                raise too_many_levels
 
         else:
             raise NotImplementedError("Unknown graph downsampling method.")
@@ -289,7 +289,7 @@ def graph_multiresolution(
 
         if compute_full_eigen:
             Gs[i + 1].compute_fourier_basis()
-        elif Gs[i + 1].L.nnz > 0:
+        else:
             Gs[i + 1].estimate_lmax()
 
         Gs[i + 1].mr = {"idx": ind, "orig_idx": Gs[i].mr["orig_idx"][ind], "level": i}
