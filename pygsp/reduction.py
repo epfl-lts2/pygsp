@@ -205,7 +205,8 @@ def graph_multiresolution(
     G : Graph structure
         The graph to reduce.
     levels : int
-        Number of level of decomposition
+        Number of level of decomposition. A graph with one node can't be reduced
+        any further.
     lambd : float
         Stability parameter. It adds self loop to the graph to give the
         algorithm some stability (default = 0.025). [UNUSED?!]
@@ -248,16 +249,23 @@ def graph_multiresolution(
 
     if compute_full_eigen:
         G.compute_fourier_basis()
-    else:
+    elif G.L.nnz > 0:
         G.estimate_lmax()
 
     Gs = [G]
     Gs[0].mr = {"idx": np.arange(G.N), "orig_idx": np.arange(G.N)}
 
     for i in range(levels):
+        if Gs[i].L.nnz == 0:
+            raise ValueError(
+                f"The graph has no edges left to reduce, use at most {i} level(s)."
+            )
+
         if downsampling_method == "largest_eigenvector":
             if Gs[i]._U is not None:
                 V = Gs[i].U[:, -1]
+            elif Gs[i].N < 3:  # Too small for eigs.
+                V = np.linalg.eigh(Gs[i].L.toarray())[1][:, -1]
             else:
                 V = linalg.eigs(Gs[i].L, 1)[1][:, 0]
 
@@ -281,7 +289,7 @@ def graph_multiresolution(
 
         if compute_full_eigen:
             Gs[i + 1].compute_fourier_basis()
-        else:
+        elif Gs[i + 1].L.nnz > 0:
             Gs[i + 1].estimate_lmax()
 
         Gs[i + 1].mr = {"idx": ind, "orig_idx": Gs[i].mr["orig_idx"][ind], "level": i}
@@ -342,7 +350,9 @@ def kron_reduction(G, ind):
     L_out_in = L[np.ix_(ind_comp, ind)].tocsc()
     L_comp = L[np.ix_(ind_comp, ind_comp)].tocsc()
 
-    Lnew = L_red - L_in_out.dot(linalg.spsolve(L_comp, L_out_in))
+    # The solution is a flat array when only one node is kept.
+    solution = sparse.csc_matrix(linalg.spsolve(L_comp, L_out_in))
+    Lnew = L_red - L_in_out.dot(solution.reshape(L_out_in.shape))
 
     # Make the laplacian symmetric if it is almost symmetric!
     if np.abs(Lnew - Lnew.T).sum() < np.spacing(1) * np.abs(Lnew).sum():
