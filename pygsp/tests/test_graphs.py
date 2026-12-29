@@ -299,7 +299,7 @@ def test_fourier_basis(test_graph):
     np.testing.assert_allclose(test_graph.e[0], 0, atol=1e-12)
     # First eigenvector is constant.
     N = test_graph.N
-    np.testing.assert_allclose(test_graph.U[:, 0], np.sqrt(N) / N)
+    np.testing.assert_allclose(np.abs(test_graph.U[:, 0]), np.sqrt(N) / N)
     # Control eigenvector direction.
     # assert (self._G.U[0, :] > 0).all()
     # Spectrum bounded by [0, 2] for the normalized Laplacian.
