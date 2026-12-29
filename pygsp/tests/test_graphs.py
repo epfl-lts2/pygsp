@@ -28,11 +28,6 @@ N = 123
 
 
 @pytest.fixture(scope="module")
-def rng():
-    return np.random.default_rng(42)
-
-
-@pytest.fixture(scope="module")
 def test_graph():
     """Graph for filter testing."""
     G = graphs.Sensor(N, seed=42)
