@@ -294,6 +294,28 @@ def test_estimate_lmax():
     check_lmax(graph, lmax=2)
 
 
+@pytest.mark.parametrize("method", ["lanczos", "bounds"])
+def test_estimate_lmax_again(method):
+    graph = graphs.Sensor(30, seed=1)
+    expected = {}
+    for lap_type in ["combinatorial", "normalized"]:
+        graph.compute_laplacian(lap_type)
+        graph.compute_fourier_basis()
+        expected[lap_type] = graph.lmax
+
+    # The value belongs to one Laplacian.
+    graph = graphs.Sensor(30, seed=1)
+    for lap_type in ["combinatorial", "normalized", "combinatorial"]:
+        graph.compute_laplacian(lap_type)
+        graph.estimate_lmax(method)
+        assert expected[lap_type] <= graph.lmax <= 2 * expected[lap_type]
+
+    # A method that failed was not used.
+    for _ in range(2):
+        with pytest.raises(ValueError):
+            graph.estimate_lmax(method="unk")
+
+
 def test_fourier_basis(test_graph):
     # Smallest eigenvalue close to zero.
     np.testing.assert_allclose(test_graph.e[0], 0, atol=1e-12)
