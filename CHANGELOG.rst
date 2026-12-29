@@ -16,6 +16,12 @@ Unreleased
 * ``reduction.graph_sparsify`` keeps the coordinates of the graph, and returns a
   Laplacian (with the degrees on the diagonal) when it is given one.
 * ``reduction.kron_reduction`` works on graphs without coordinates.
+* Fixed ``reduction.interpolate`` and ``reduction.pyramid_analysis``, which mixed
+  up the values of several signals, and changed the shape of a single one.
+* ``reduction.pyramid_synthesis`` recovers the signal with its default
+  parameters. It interpolates with order 100, like the analysis.
+* The largest eigenvalue is estimated again after ``compute_laplacian`` has
+  changed the type of the Laplacian. ``lmax`` was ``None`` and filters failed.
 * Fixed ``test_fourier_basis`` sign flip handling on the first eigenvector
   (``eigsh`` may return the constant eigenvector with a negative sign on
   some platforms), using ``np.abs()`` consistent with line 321.
@@ -25,6 +31,9 @@ Unreleased
   Re-added ``backend="pyqtgraph"`` plotting tests.
 * Added ``__repr__`` doctest examples to all graph and filter classes,
   showing the output of ``repr()`` for each class (PR #79).
+* Pin pyqtgraph to >=0.14.0 and drop Python 3.8 and 3.9 support
+  (requires-python now >=3.10), since pyqtgraph >=0.14.0 requires
+  Python >=3.10.
 
 0.6.0 (2025-09-11)
 ------------------

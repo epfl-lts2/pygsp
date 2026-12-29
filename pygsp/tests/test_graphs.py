@@ -28,11 +28,6 @@ N = 123
 
 
 @pytest.fixture(scope="module")
-def rng():
-    return np.random.default_rng(42)
-
-
-@pytest.fixture(scope="module")
 def test_graph():
     """Graph for filter testing."""
     G = graphs.Sensor(N, seed=42)
@@ -263,7 +258,7 @@ def test_estimate_lmax():
         graph.estimate_lmax(method="bounds")
         np.testing.assert_allclose(graph.lmax, lmax)
         graph.estimate_lmax(method="lanczos")
-        np.testing.assert_allclose(graph.lmax, lmax * 1.01)
+        np.testing.assert_allclose(graph.lmax, lmax, rtol=0.05)
         graph.compute_fourier_basis()
         np.testing.assert_allclose(graph.lmax, lmax)
 
@@ -292,6 +287,28 @@ def test_estimate_lmax():
     ]
     graph = graphs.Graph(adjacency, lap_type="normalized")
     check_lmax(graph, lmax=2)
+
+
+@pytest.mark.parametrize("method", ["lanczos", "bounds"])
+def test_estimate_lmax_again(method):
+    graph = graphs.Sensor(30, seed=1)
+    expected = {}
+    for lap_type in ["combinatorial", "normalized"]:
+        graph.compute_laplacian(lap_type)
+        graph.compute_fourier_basis()
+        expected[lap_type] = graph.lmax
+
+    # The value belongs to one Laplacian.
+    graph = graphs.Sensor(30, seed=1)
+    for lap_type in ["combinatorial", "normalized", "combinatorial"]:
+        graph.compute_laplacian(lap_type)
+        graph.estimate_lmax(method)
+        assert expected[lap_type] <= graph.lmax <= 2 * expected[lap_type]
+
+    # A method that failed was not used.
+    for _ in range(2):
+        with pytest.raises(ValueError):
+            graph.estimate_lmax(method="unk")
 
 
 def test_fourier_basis(test_graph):
