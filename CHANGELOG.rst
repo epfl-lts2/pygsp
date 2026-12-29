@@ -11,6 +11,11 @@ Unreleased
 
 * Fixed ``utils.resistance_distance``, which returned wrong distances when
   round-off hid the singularity of the Laplacian.
+* Fixed ``reduction.graph_sparsify``, and ``reduction.graph_multiresolution``
+  with its default parameters, which failed with SciPy 1.9 and later.
+* ``reduction.graph_sparsify`` keeps the coordinates of the graph, and returns a
+  Laplacian (with the degrees on the diagonal) when it is given one.
+* ``reduction.kron_reduction`` works on graphs without coordinates.
 
 0.6.0 (2025-09-11)
 ------------------
