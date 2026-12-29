@@ -23,6 +23,9 @@ Unreleased
   (``QT_OPENGL=software``, ``LIBGL_ALWAYS_SOFTWARE=1``) and disabling
   OpenGL in pyqtgraph (``pg.setConfigOption('useOpenGL', False)``).
   Re-added ``backend="pyqtgraph"`` plotting tests.
+* Pin pyqtgraph to >=0.14.0 and drop Python 3.8 and 3.9 support
+  (requires-python now >=3.10), since pyqtgraph >=0.14.0 requires
+  Python >=3.10.
 
 0.6.0 (2025-09-11)
 ------------------

@@ -7,7 +7,7 @@ name = "PyGSP"
 version = "0.6.1"
 description = "Graph Signal Processing in Python"
 readme = "README.rst"
-requires-python = ">=3.8"
+requires-python = ">=3.10"
 license = {text = "BSD"}
 keywords = ["graph", "signal", "processing"]
 authors = [
@@ -26,9 +26,6 @@ classifiers = [
     "Operating System :: OS Independent",
     "Programming Language :: Python",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.7",
-    "Programming Language :: Python :: 3.8",
-    "Programming Language :: Python :: 3.9",
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
@@ -54,8 +51,8 @@ dev = [
     "pyunlocbox>=0.6.1",
     # Plot graphs, signals, and filters
     "matplotlib",
-    # Interactive graph visualization
-    "pyqtgraph",
+    # Interactive graph visualization (>=0.14.0 resolves OpenGL segfault on Linux)
+    "pyqtgraph>=0.14.0",
     "PyOpenGL",
     "PyQt6",
     # Run the tests
@@ -98,7 +95,7 @@ docs = [
 
 plot = [
     "matplotlib",
-    "pyqtgraph",
+    "pyqtgraph>=0.14.0",
     "PyOpenGL",
     "PyQt6",
 ]
