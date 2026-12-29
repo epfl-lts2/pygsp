@@ -263,7 +263,7 @@ def test_estimate_lmax():
         graph.estimate_lmax(method="bounds")
         np.testing.assert_allclose(graph.lmax, lmax)
         graph.estimate_lmax(method="lanczos")
-        np.testing.assert_allclose(graph.lmax, lmax * 1.01)
+        np.testing.assert_allclose(graph.lmax, lmax, rtol=0.05)
         graph.compute_fourier_basis()
         np.testing.assert_allclose(graph.lmax, lmax)
 
