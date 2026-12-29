@@ -172,6 +172,12 @@ def _qtg_plot_graph(G, edges, vertex_size, title):
         view.addItem(g)
 
     elif G.coords.shape[1] == 3:
+        # OpenGL widgets (GLViewWidget, GLLinePlotItem, GLScatterPlotItem)
+        # require hardware acceleration and segfault in headless/CI
+        # environments where software rendering is forced. Skip 3D plotting
+        # when OpenGL is disabled in pyqtgraph.
+        if not qtg.getConfigOption("useOpenGL"):
+            return
         QApplication = _get_qapplication(QtGui, QtWidgets)
         if not QApplication.instance():
             QApplication([])  # We want only one application.
@@ -661,6 +667,12 @@ def _qtg_plot_signal(G, signal, edges, vertex_size, limits, title):
         view = widget.addViewBox()
 
     elif G.coords.shape[1] == 3:
+        # OpenGL widgets (GLViewWidget, GLLinePlotItem) require hardware
+        # acceleration and segfault in headless/CI environments where
+        # software rendering is forced. Skip 3D plotting when OpenGL
+        # is disabled in pyqtgraph.
+        if not qtg.getConfigOption("useOpenGL"):
+            return
         QApplication = _get_qapplication(QtGui, QtWidgets)
         if not QApplication.instance():
             QApplication([])  # We want only one application.

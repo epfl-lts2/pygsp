@@ -8,6 +8,9 @@ import pytest
 from matplotlib import pyplot as plt
 from skimage import data, img_as_float
 
+import pyqtgraph as pg
+pg.setConfigOption('useOpenGL', False)
+
 from pygsp import filters, graphs, plotting
 
 
@@ -94,7 +97,9 @@ class TestGraphs:
 
             signal = np.arange(G.N) + 0.3
 
+            G.plot(backend="pyqtgraph")
             G.plot(backend="matplotlib")
+            G.plot(signal, backend="pyqtgraph")
             G.plot(signal, backend="matplotlib")
             plotting.close_all()
 

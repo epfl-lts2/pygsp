@@ -14,6 +14,10 @@ Unreleased
 * Fixed ``test_fourier_basis`` sign flip handling on the first eigenvector
   (``eigsh`` may return the constant eigenvector with a negative sign on
   some platforms), using ``np.abs()`` consistent with line 321.
+* Fixed pyqtgraph OpenGL segfault in CI by forcing software rendering
+  (``QT_OPENGL=software``, ``LIBGL_ALWAYS_SOFTWARE=1``) and disabling
+  OpenGL in pyqtgraph (``pg.setConfigOption('useOpenGL', False)``).
+  Re-added ``backend="pyqtgraph"`` plotting tests.
 
 0.6.0 (2025-09-11)
 ------------------
