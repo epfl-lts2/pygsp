@@ -16,6 +16,9 @@ Unreleased
 * ``reduction.graph_sparsify`` keeps the coordinates of the graph, and returns a
   Laplacian (with the degrees on the diagonal) when it is given one.
 * ``reduction.kron_reduction`` works on graphs without coordinates.
+* Fixed ``test_fourier_basis`` sign flip handling on the first eigenvector
+  (``eigsh`` may return the constant eigenvector with a negative sign on
+  some platforms), using ``np.abs()`` consistent with line 321.
 
 0.6.0 (2025-09-11)
 ------------------
