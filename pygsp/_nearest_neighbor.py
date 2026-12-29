@@ -291,7 +291,7 @@ def distances_from_edge_mask(X, edge_mask, form='vector'):
     TODO: merge with sparse_distance_matrix() and nearest_neighbor()
     TODO: clean up and expose to the user
     '''
-    r, c = np.where(edge_mask)
+    r, c = edge_mask.nonzero()
     z = norm(X[r] - X[c], axis=1)
     if form == 'vector':
         return z
