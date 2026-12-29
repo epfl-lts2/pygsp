@@ -83,6 +83,8 @@ jobs:
         echo "QT_QPA_FONTDIR=/usr/share/fonts" >> $GITHUB_ENV
         echo "MESA_GL_VERSION_OVERRIDE=3.3" >> $GITHUB_ENV
         echo "MESA_GLSL_VERSION_OVERRIDE=330" >> $GITHUB_ENV
+        echo "QT_OPENGL=software" >> $GITHUB_ENV
+        echo "LIBGL_ALWAYS_SOFTWARE=1" >> $GITHUB_ENV
 
     # - name: Run linting
     #   shell: bash -l {0}
@@ -93,6 +95,8 @@ jobs:
       shell: bash -l {0}
       run: |
         export QT_QPA_PLATFORM=offscreen
+        export QT_OPENGL=software
+        export LIBGL_ALWAYS_SOFTWARE=1
         export MPLBACKEND=agg
         coverage run --branch --source pygsp -m pytest
         coverage report

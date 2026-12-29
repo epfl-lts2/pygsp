@@ -322,6 +322,19 @@ def test_fourier_basis(test_graph):
     np.testing.assert_allclose(e, G.e[:n])
 
 
+@pytest.mark.parametrize("n_eigenvectors", [None, 2])
+def test_fourier_basis_large_weights(n_eigenvectors):
+    scale = 1e16
+    G = graphs.Graph(graphs.Path(3).W * scale)
+    G.compute_fourier_basis(n_eigenvectors=n_eigenvectors)
+
+    expected = np.array([0, 1, 3])[:n_eigenvectors]
+    np.testing.assert_allclose(G.e / scale, expected, atol=1e-12)
+    np.testing.assert_allclose(
+        (G.L / scale) @ G.U, G.U * (G.e / scale), atol=1e-12
+    )
+
+
 def test_eigendecompositions():
     G = graphs.Logo()
     U1, e1, V1 = scipy.linalg.svd(G.L.toarray())
