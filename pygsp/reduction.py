@@ -58,7 +58,6 @@ def graph_sparsify(M, epsilon, maxiter=10, seed=None):
     >>> Gs = reduction.graph_sparsify(G, epsilon=0.4, seed=1)
     >>> fig, axes = plt.subplots(1, 2)
     >>> _ = G.plot(ax=axes[0], title='original')
-    >>> Gs.coords = G.coords
     >>> _ = Gs.plot(ax=axes[1], title='sparsified')
 
     References
@@ -112,18 +111,15 @@ def graph_sparsify(M, epsilon, maxiter=10, seed=None):
         q = round(N * np.log(N) * 9 * C**2 / (epsilon**2))
 
         results = dist.rvs(size=int(q))
-        spin_counts = stats.itemfreq(results).astype(int)
         per_spin_weights = weights / (q * Pe)
 
-        counts = np.zeros(np.shape(weights)[0])
-        counts[spin_counts[:, 0]] = spin_counts[:, 1]
+        counts = np.bincount(results, minlength=len(weights))
         new_weights = counts * per_spin_weights
 
         sparserW = sparse.csc_matrix(
             (new_weights, (start_nodes, end_nodes)), shape=(N, N)
         )
         sparserW = sparserW + sparserW.T
-        sparserL = sparse.diags(sparserW.diagonal(), 0) - sparserW
 
         if graphs.Graph(sparserW).is_connected():
             break
@@ -135,14 +131,11 @@ def graph_sparsify(M, epsilon, maxiter=10, seed=None):
             epsilon -= (epsilon - 1 / np.sqrt(N)) / 2.0
 
     if isinstance(M, graphs.Graph):
-        sparserW = sparse.diags(sparserL.diagonal(), 0) - sparserL
-        if not M.is_directed():
-            sparserW = (sparserW + sparserW.T) / 2.0
-
-        Mnew = graphs.Graph(sparserW)
+        Mnew = graphs.Graph(sparserW, coords=getattr(M, "coords", None))
         # M.copy_graph_attributes(Mnew)
     else:
-        Mnew = sparse.lil_matrix(sparserL)
+        degrees = np.ravel(sparserW.sum(axis=0))
+        Mnew = sparse.lil_matrix(sparse.diags(degrees) - sparserW)
 
     return Mnew
 
@@ -372,7 +365,7 @@ def kron_reduction(G, ind):
         # Removing diagonal for stability
         Wnew = Wnew - Wnew.diagonal()
 
-        coords = G.coords[ind, :] if len(G.coords.shape) else np.ndarray(None)
+        coords = G.coords[ind] if hasattr(G, "coords") else None
         Gnew = graphs.Graph(
             Wnew, coords=coords, lap_type=G.lap_type, plotting=G.plotting
         )
