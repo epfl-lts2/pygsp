@@ -20,6 +20,8 @@ Unreleased
   up the values of several signals, and changed the shape of a single one.
 * ``reduction.pyramid_synthesis`` recovers the signal with its default
   parameters. It interpolates with order 100, like the analysis.
+* The largest eigenvalue is estimated again after ``compute_laplacian`` has
+  changed the type of the Laplacian. ``lmax`` was ``None`` and filters failed.
 * Fixed ``test_fourier_basis`` sign flip handling on the first eigenvector
   (``eigsh`` may return the constant eigenvector with a negative sign on
   some platforms), using ``np.abs()`` consistent with line 321.
