@@ -16,6 +16,10 @@ Unreleased
 * ``reduction.graph_sparsify`` keeps the coordinates of the graph, and returns a
   Laplacian (with the degrees on the diagonal) when it is given one.
 * ``reduction.kron_reduction`` works on graphs without coordinates.
+* Fixed ``reduction.interpolate`` and ``reduction.pyramid_analysis``, which mixed
+  up the values of several signals, and changed the shape of a single one.
+* ``reduction.pyramid_synthesis`` recovers the signal with its default
+  parameters. It interpolates with order 100, like the analysis.
 * Fixed ``test_fourier_basis`` sign flip handling on the first eigenvector
   (``eigsh`` may return the constant eigenvector with a negative sign on
   some platforms), using ``np.abs()`` consistent with line 321.

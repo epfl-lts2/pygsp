@@ -147,7 +147,7 @@ def interpolate(G, f_subsampled, keep_inds, order=100, reg_eps=0.005, **kwargs):
     ----------
     G : Graph
     f_subsampled : ndarray
-        A graph signal on the graph G.
+        One graph signal, or one per column, sampled at ``keep_inds``.
     keep_inds : ndarray
         List of indices on which the signal is sampled.
     order : int
@@ -160,7 +160,8 @@ def interpolate(G, f_subsampled, keep_inds, order=100, reg_eps=0.005, **kwargs):
     Returns
     -------
     f_interpolated : ndarray
-        Interpolated graph signal on the full vertex set of G.
+        Interpolated graph signals on the full vertex set of G, with the same
+        number of dimensions as ``f_subsampled``.
 
     References
     ----------
@@ -176,15 +177,12 @@ def interpolate(G, f_subsampled, keep_inds, order=100, reg_eps=0.005, **kwargs):
 
     alpha = K_reg.dot(f_subsampled)
 
-    try:
-        Nv = np.shape(f_subsampled)[1]
-        f_interpolated = np.zeros((G.N, Nv))
-    except IndexError:
-        f_interpolated = np.zeros(G.N)
-
+    f_interpolated = np.zeros((G.N, *np.shape(f_subsampled)[1:]))
     f_interpolated[keep_inds] = alpha
 
-    return _analysis(green_kernel, f_interpolated, order=order, **kwargs)
+    # The filter drops the dimension of a single column.
+    shape = f_interpolated.shape
+    return green_kernel.filter(f_interpolated, order=order, **kwargs).reshape(shape)
 
 
 def graph_multiresolution(
@@ -383,7 +381,7 @@ def pyramid_analysis(Gs, f, **kwargs):
     Gs : list of graphs
         A multiresolution sequence of graph structures.
     f : ndarray
-        Graph signal to analyze.
+        Graph signal to analyze, or one per column.
     h_filters : list
         A list of filter that will be used for the analysis and sythesis operator.
         If only one filter is given, it will be used for all levels.
@@ -432,7 +430,8 @@ def pyramid_analysis(Gs, f, **kwargs):
 
     for i in range(levels):
         # Low pass the signal
-        s_low = _analysis(filters.Filter(Gs[i], h_filters[i]), ca[i], **kwargs)
+        s_low = filters.Filter(Gs[i], h_filters[i]).filter(ca[i], **kwargs)
+        s_low = s_low.reshape(np.shape(ca[i]))
         # Keep only the coefficient on the selected nodes
         ca.append(s_low[Gs[i + 1].mr["idx"]])
         # Compute prediction
@@ -443,7 +442,7 @@ def pyramid_analysis(Gs, f, **kwargs):
     return ca, pe
 
 
-def pyramid_synthesis(Gs, cap, pe, order=30, **kwargs):
+def pyramid_synthesis(Gs, cap, pe, order=100, **kwargs):
     r"""Synthesize a signal from its pyramid coefficients.
 
     Parameters
@@ -457,7 +456,8 @@ def pyramid_synthesis(Gs, cap, pe, order=30, **kwargs):
     use_exact : bool
         To use exact graph spectral filtering instead of the Chebyshev approximation.
     order : int
-        Degree of the Chebyshev approximation (default=30).
+        Degree of the Chebyshev approximation (default=100). The interpolation
+        has to be the same as in the analysis to recover the signal.
     least_squares : bool
         To use the least squares synthesis (default=False).
     h_filters : ndarray
