@@ -605,6 +605,15 @@ def _plt_plot_graph(
         except (TypeError, ValueError):
             cmap_obj = None
 
+    def _is_color(color):
+        """Check if color is a matplotlib color rather than data values."""
+        if mpl.colors.is_color_like(color):
+            return True  # single color
+        try:
+            return all(mpl.colors.is_color_like(c) for c in color)  # color list
+        except TypeError:
+            return False  # e.g., color is an int or array
+
     if edges and (G.coords.ndim != 1):  # No edges for 1D plots.
         sources, targets, _ = G.get_edge_list()
         edges = [
@@ -658,17 +667,19 @@ def _plt_plot_graph(
             ax.axvline(x=coord_hl, color=G.plotting["highlight_color"], linewidth=2)
 
     else:
-        sc = ax.scatter(
-            *G.coords.T,
-            c=vertex_color,
-            s=vertex_size,
-            marker="o",
-            linewidths=0,
-            alpha=alphan,
-            zorder=2,
-            vmin=limits[0],
-            vmax=limits[1],
-        )
+        # Provide dummy vertex_color when None but cmap is active to avoid warnings
+        sc_c = vertex_color
+        if vertex_color is None and cmap is not None:
+            sc_c = np.zeros(G.n_vertices)
+
+        # Only pass vmin/vmax for data arrays, not pre-set colors
+        sc_kwargs = dict(s=vertex_size, marker="o", linewidths=0, alpha=alphan, zorder=2)
+        if sc_c is not None and not _is_color(sc_c):
+            sc_kwargs.update(c=sc_c, vmin=limits[0], vmax=limits[1])
+        elif sc_c is not None:
+            sc_kwargs["c"] = sc_c
+
+        sc = ax.scatter(*G.coords.T, **sc_kwargs)
         if np.isscalar(vertex_size):
             size_hl = vertex_size
         else:
