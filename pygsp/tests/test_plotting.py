@@ -53,6 +53,7 @@ class TestGraphs:
             "FullConnected",
             "RandomRegular",
             "StochasticBlockModel",
+            "LearnedFromSmoothSignals",  # Requires signals matrix, no embedded coords
         }
 
         Gs = []
