@@ -29,6 +29,7 @@ from pygsp import utils
 _logger = utils.build_logger(__name__)
 
 BACKEND = "matplotlib"
+CMAP = "viridis"
 _qtg_widgets = []
 _plt_figures = []
 
@@ -343,6 +344,10 @@ def _plot_graph(
     ax,
     title,
     backend,
+    cmap=None,
+    alphan=1.0,
+    alphav=1.0,
+    edge_weights=None,
 ):
     r"""Plot a graph with signals as color or vertex size.
 
@@ -482,6 +487,12 @@ def _plot_graph(
         else:
             return False  # No support for pyqtgraph (yet).
 
+    # Validate colormap and alpha parameters
+    if cmap is None:
+        cmap = CMAP
+    alphan = float(np.abs(alphan))
+    alphav = float(np.abs(alphav))
+
     if vertex_color is None:
         limits = [0, 0]
         colorbar = False
@@ -557,6 +568,10 @@ def _plot_graph(
             limits=limits,
             ax=ax,
             title=title,
+            cmap=cmap,
+            alphan=alphan,
+            alphav=alphav,
+            edge_weights=edge_weights,
         )
     else:
         raise ValueError(f"Unknown backend {backend}.")
@@ -575,8 +590,20 @@ def _plt_plot_graph(
     colorbar,
     limits,
     ax,
+    cmap,
+    alphan,
+    alphav,
+    edge_weights=None,
 ):
     mpl, plt, mplot3d = _import_plt()
+
+    # Set colormap and get it as a callable for edge coloring
+    if cmap is not None:
+        plt.set_cmap(cmap)
+        try:
+            cmap_obj = mpl.colormaps.get_cmap(cmap)
+        except (TypeError, ValueError):
+            cmap_obj = None
 
     if edges and (G.coords.ndim != 1):  # No edges for 1D plots.
         sources, targets, _ = G.get_edge_list()
@@ -590,15 +617,33 @@ def _plt_plot_graph(
             LineCollection = mpl.collections.LineCollection
         elif G.coords.shape[1] == 3:
             LineCollection = mplot3d.art3d.Line3DCollection
-        ax.add_collection(
-            LineCollection(
-                edges,
-                linewidths=edge_width,
-                colors=edge_color,
-                linestyles=G.plotting["edge_style"],
-                zorder=1,
+
+        # Color edges by signal weights if provided
+        if edge_weights is not None and cmap_obj is not None:
+            max_w = np.max(edge_weights)
+            normalized_signal = edge_weights / max_w if max_w > 0 else edge_weights
+            edge_colors = cmap_obj(normalized_signal)
+            ax.add_collection(
+                LineCollection(
+                    edges,
+                    linewidths=edge_width,
+                    colors=edge_colors,
+                    linestyles=G.plotting["edge_style"],
+                    zorder=1,
+                    alpha=alphav,
+                )
             )
-        )
+        else:
+            ax.add_collection(
+                LineCollection(
+                    edges,
+                    linewidths=edge_width,
+                    colors=edge_color,
+                    linestyles=G.plotting["edge_style"],
+                    zorder=1,
+                    alpha=alphav,
+                )
+            )
 
     try:
         iter(highlight)
@@ -607,7 +652,7 @@ def _plt_plot_graph(
     coords_hl = G.coords[highlight]
 
     if G.coords.ndim == 1:
-        ax.plot(G.coords, vertex_color, alpha=0.5)
+        ax.plot(G.coords, vertex_color, alpha=alphan)
         ax.set_ylim(limits)
         for coord_hl in coords_hl:
             ax.axvline(x=coord_hl, color=G.plotting["highlight_color"], linewidth=2)
@@ -619,7 +664,7 @@ def _plt_plot_graph(
             s=vertex_size,
             marker="o",
             linewidths=0,
-            alpha=0.5,
+            alpha=alphan,
             zorder=2,
             vmin=limits[0],
             vmax=limits[1],
