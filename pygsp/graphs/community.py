@@ -205,16 +205,15 @@ class Community(Graph):
             elif k_neigh is not None:
                 comm_coords = coords[first_node : first_node + com_siz]
                 kdtree = spatial.KDTree(comm_coords)
-                __, indices = kdtree.query(comm_coords, k=k_neigh + 1)
-
-                pairs_set = set()
-                map(
-                    lambda row: map(
-                        lambda elm: pairs_set.add((min(row[0], elm), max(row[0], elm))),
-                        row[1:],
-                    ),
-                    indices,
-                )
+                # A node has at most com_siz - 1 neighbors in its community. The
+                # list makes the result 2D, even for a single neighbor.
+                k = min(k_neigh + 1, com_siz)
+                __, indices = kdtree.query(comm_coords, k=list(range(1, k + 1)))
+                pairs_set = {
+                    (min(row[0], elm), max(row[0], elm))
+                    for row in indices
+                    for elm in row[1:]
+                }
 
                 w_data[0] += [1] * len(pairs_set)
                 w_data[1][0] += [first_node + pair[0] for pair in pairs_set]
