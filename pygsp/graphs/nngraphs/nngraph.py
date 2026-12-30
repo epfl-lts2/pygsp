@@ -215,14 +215,21 @@ class NNGraph(Graph):
                 D, NN = kdt.query(Xout, k=(k + 1), p=dist_translation[dist_type])
                 _logger.debug("Using scipy KDTree for k-NN search")
 
+            # Discard the distance to self. It isn't always the first one, because
+            # identical points are just as close. With more than k of them, the
+            # point itself may not even be found.
+            others = NN != np.arange(N)[:, np.newaxis]
+            others[others.all(axis=1), -1] = False
+            NN, D = NN[others].reshape(N, k), D[others].reshape(N, k)
+
             if self.sigma is None:
-                self.sigma = np.mean(D[:, 1:])  # Discard distance to self.
+                self.sigma = np.mean(D)
 
             for i in range(N):
                 spi[i * k : (i + 1) * k] = np.kron(np.ones(k), i)
-                spj[i * k : (i + 1) * k] = NN[i, 1:]
+                spj[i * k : (i + 1) * k] = NN[i]
                 spv[i * k : (i + 1) * k] = np.exp(
-                    -np.power(D[i, 1:], 2) / float(self.sigma)
+                    -np.power(D[i], 2) / float(self.sigma)
                 )
 
         elif self.NNtype == "radius":

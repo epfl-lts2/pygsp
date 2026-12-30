@@ -227,7 +227,13 @@ def nearest_neighbor(features, metric='euclidean', order=2, kind='knn', k=10, ra
 
 def sparse_distance_matrix(neighbors, distances, symmetrize=True, safe=False, kind = None, k=None):
     '''Build a sparse distance matrix from nearest neighbors'''
-    n_edges = [len(n) - 1 for n in neighbors]  # remove distance to self
+    # Remove the distance to self. It isn't always the first one: a radius search
+    # may return the neighbors in any order, and identical points are just as close.
+    others = [np.asarray(n) != vertex for vertex, n in enumerate(neighbors)]
+    for mask in others:
+        if mask.size > 0 and mask.all():
+            mask[-1] = False  # k-NN found more than k identical points.
+    n_edges = [np.count_nonzero(mask) for mask in others]
     if safe and kind is None:
         raise ValueError('Please specify "kind" to "knn" or "radius" to use the safe mode')
 
@@ -247,9 +253,9 @@ def sparse_distance_matrix(neighbors, distances, symmetrize=True, safe=False, ki
         if safe and kind == 'knn':
             assert n_edges[vertex] == k
         end = start + n_edges[vertex]
-        value[start:end] = distances[vertex][1:]
+        value[start:end] = np.asarray(distances[vertex])[others[vertex]]
         row[start:end] = np.full(n_edges[vertex], vertex)
-        col[start:end] = neighbors[vertex][1:]
+        col[start:end] = np.asarray(neighbors[vertex])[others[vertex]]
         start = end
     Z = sparse.csr_matrix((value, (row, col)), (n_vertices, n_vertices))
     if symmetrize:

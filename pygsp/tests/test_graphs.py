@@ -608,6 +608,23 @@ def test_nngraph(n_vertices=30):
             graphs.NNGraph(Xin, use_flann=True, NNtype="knn", dist_type=dist_type)
 
 
+def test_nngraph_identical_points(rng):
+    points = rng.uniform(size=(6, 3))
+    params = dict(sigma=1, center=False, rescale=False)
+
+    # Every point is joined to its twin only.
+    graph = graphs.NNGraph(np.repeat(points, 2, axis=0), k=1, **params)
+    expected = np.kron(np.identity(6), [[0, 1], [1, 0]])
+    np.testing.assert_allclose(graph.W.toarray(), expected)
+
+    # More copies than neighbors: the point itself may not be found.
+    graph = graphs.NNGraph(np.repeat(points, 9, axis=0), k=4, **params)
+    W = graph.W.toarray()
+    np.testing.assert_equal(W.diagonal(), 0)
+    assert ((W > 0).sum(axis=1) >= 4).all()
+    np.testing.assert_equal(W * (1 - np.kron(np.identity(6), np.ones((9, 9)))), 0)
+
+
 def test_bunny():
     graphs.Bunny()
 
