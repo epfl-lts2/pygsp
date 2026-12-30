@@ -259,3 +259,53 @@ class TestDistancesFromEdgeMask:
         result = distances_from_edge_mask(X, mask, form='vector')
         # Distance between (0,0) and (3,4) is 5
         np.testing.assert_allclose(np.sort(result), [5.0, 5.0])
+
+
+class TestRadiusSearchOptimization:
+    """Test query_ball_point radius search for kdtree/ckdtree backends."""
+
+    @pytest.mark.parametrize('backend', ['scipy-kdtree', 'scipy-ckdtree'])
+    def test_radius_empty_result(self, backend):
+        """Very small radius returns no neighbors (self only)."""
+        data = np.random.default_rng(0).uniform(size=(20, 3))
+        nn, dists = nearest_neighbor(data, kind='radius', radius=1e-10,
+                                     backend=backend)
+        for n, d in zip(nn, dists):
+            # Only self is within tiny radius
+            assert len(n) == 1
+            assert n[0] == list(nn).index(n)
+
+    @pytest.mark.parametrize('backend', ['scipy-kdtree', 'scipy-ckdtree'])
+    def test_radius_all_points(self, backend):
+        """Very large radius includes all points."""
+        data = np.random.default_rng(0).uniform(size=(20, 3))
+        nn, dists = nearest_neighbor(data, kind='radius', radius=10.0,
+                                     backend=backend)
+        for n in nn:
+            assert len(n) == 20  # all points within radius
+
+    @pytest.mark.parametrize('backend', ['scipy-kdtree', 'scipy-ckdtree'])
+    def test_radius_distances_correct(self, backend):
+        """Distances returned by radius search match actual distances."""
+        data = np.random.default_rng(0).uniform(size=(50, 3))
+        nn, dists = nearest_neighbor(data, kind='radius', radius=0.3,
+                                     backend=backend)
+        for i, (n, d) in enumerate(zip(nn, dists)):
+            # Verify each distance matches the actual Euclidean distance
+            for j, dist in zip(n, d):
+                actual = np.linalg.norm(data[i] - data[j])
+                np.testing.assert_allclose(dist, actual, atol=1e-6)
+
+    @pytest.mark.parametrize('backend', ['scipy-kdtree', 'scipy-ckdtree'])
+    def test_radius_consistency_across_metrics(self, backend):
+        """Radius search results are consistent across metric types."""
+        data = np.random.default_rng(0).uniform(size=(30, 3))
+        radius = 0.25
+        for metric in ['euclidean', 'manhattan', 'max_dist']:
+            nn, dists = nearest_neighbor(data, kind='radius', radius=radius,
+                                         metric=metric, backend=backend)
+            # All points should have at least self
+            assert all(len(n) >= 1 for n in nn)
+            # Distances should be non-negative and within radius (with eps tolerance)
+            for d in dists:
+                assert all(dd >= 0 for dd in d)

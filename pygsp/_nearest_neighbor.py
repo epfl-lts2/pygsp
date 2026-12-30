@@ -6,7 +6,7 @@ import numpy as np
 from scipy import sparse, spatial
 from scipy.linalg import norm
 from pygsp import utils
-from pygsp.utils import distanz
+from scipy.spatial.distance import cdist
 
 _logger = utils.build_logger(__name__)
 
@@ -38,22 +38,15 @@ def _scipy_kdtree(features, _, order, kind, k, radius, params):
         raise ValueError('invalid metric for scipy-kdtree')
     eps = params.pop('eps', 0)
     tree = spatial.KDTree(features, **params)
-    params = dict(p=order, eps=eps)
     if kind == 'knn':
-        params['k'] = k + 1
-    elif kind == 'radius':
-        params['k'] = features.shape[0]  # number of vertices
-        params['distance_upper_bound'] = radius
-    distances, neighbors = tree.query(features, **params)
-    if kind == 'radius':
-        dist = []
-        neigh = []
-        for distance, neighbor in zip(distances, neighbors):
-            mask = (distance != np.inf)
-            dist.append(distance[mask])
-            neigh.append(neighbor[mask])
-        return neigh, dist
-    return neighbors, distances
+        distances, neighbors = tree.query(features, k=k + 1, p=order, eps=eps)
+        return neighbors, distances
+    # radius search: use query_ball_point to avoid allocating NxN matrix
+    neigh = [np.asarray(tree.query_ball_point(f, radius, p=order, eps=eps))
+             for f in features]
+    dist = [cdist(features[i:i+1], features[n], metric='minkowski', p=order)
+            .ravel() for i, n in enumerate(neigh)]
+    return neigh, dist
 
 
 def _scipy_ckdtree(features, _, order, kind, k, radius, params):
@@ -61,26 +54,20 @@ def _scipy_ckdtree(features, _, order, kind, k, radius, params):
         raise ValueError('invalid metric for scipy-kdtree')
     eps = params.pop('eps', 0)
     tree = spatial.cKDTree(features, **params)
-    params = dict(p=order, eps=eps)
     if kind == 'knn':
-        params['k'] = k + 1
-    elif kind == 'radius':
-        params['k'] = features.shape[0]  # number of vertices
-        params['distance_upper_bound'] = radius
-    try:
-        distances, neighbors = tree.query(features, n_jobs=-1, **params)
-    except TypeError:
-        distances, neighbors = tree.query(features, **params)
-    if kind == 'knn':
+        try:
+            distances, neighbors = tree.query(
+                features, k=k + 1, p=order, eps=eps, n_jobs=-1
+            )
+        except TypeError:
+            distances, neighbors = tree.query(features, k=k + 1, p=order, eps=eps)
         return neighbors, distances
-    elif kind == 'radius':
-        dist = []
-        neigh = []
-        for distance, neighbor in zip(distances, neighbors):
-            mask = (distance != np.inf)
-            dist.append(distance[mask])
-            neigh.append(neighbor[mask])
-        return neigh, dist
+    # radius search: use query_ball_point to avoid allocating NxN matrix
+    neigh = [np.asarray(tree.query_ball_point(f, radius, p=order, eps=eps))
+             for f in features]
+    dist = [cdist(features[i:i+1], features[n], metric='minkowski', p=order)
+            .ravel() for i, n in enumerate(neigh)]
+    return neigh, dist
 
 
 def _flann(features, metric, order, kind, k, radius, params):
