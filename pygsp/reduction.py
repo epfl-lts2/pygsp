@@ -24,11 +24,8 @@ logger = utils.build_logger(__name__)
 
 
 def _analysis(g, s, **kwargs):
-    # TODO: that is the legacy analysis method.
-    s = g.filter(s, **kwargs)
-    while s.ndim < 3:
-        s = np.expand_dims(s, 1)
-    return s.swapaxes(1, 2).reshape(-1, s.shape[1], order="F")
+    # The filter drops the dimension of a single column.
+    return g.filter(s, **kwargs).reshape(np.shape(s))
 
 
 def graph_sparsify(M, epsilon, maxiter=10, seed=None):
@@ -147,7 +144,7 @@ def interpolate(G, f_subsampled, keep_inds, order=100, reg_eps=0.005, **kwargs):
     ----------
     G : Graph
     f_subsampled : ndarray
-        A graph signal on the graph G.
+        One graph signal, or one per column, sampled at ``keep_inds``.
     keep_inds : ndarray
         List of indices on which the signal is sampled.
     order : int
@@ -160,7 +157,8 @@ def interpolate(G, f_subsampled, keep_inds, order=100, reg_eps=0.005, **kwargs):
     Returns
     -------
     f_interpolated : ndarray
-        Interpolated graph signal on the full vertex set of G.
+        Interpolated graph signals on the full vertex set of G, with the same
+        number of dimensions as ``f_subsampled``.
 
     References
     ----------
@@ -176,12 +174,7 @@ def interpolate(G, f_subsampled, keep_inds, order=100, reg_eps=0.005, **kwargs):
 
     alpha = K_reg.dot(f_subsampled)
 
-    try:
-        Nv = np.shape(f_subsampled)[1]
-        f_interpolated = np.zeros((G.N, Nv))
-    except IndexError:
-        f_interpolated = np.zeros(G.N)
-
+    f_interpolated = np.zeros((G.N, *np.shape(f_subsampled)[1:]))
     f_interpolated[keep_inds] = alpha
 
     return _analysis(green_kernel, f_interpolated, order=order, **kwargs)
@@ -212,7 +205,7 @@ def graph_multiresolution(
     G : Graph structure
         The graph to reduce.
     levels : int
-        Number of level of decomposition
+        Number of level of decomposition. Every level needs at least two nodes.
     lambd : float
         Stability parameter. It adds self loop to the graph to give the
         algorithm some stability (default = 0.025). [UNUSED?!]
@@ -262,6 +255,12 @@ def graph_multiresolution(
     Gs[0].mr = {"idx": np.arange(G.N), "orig_idx": np.arange(G.N)}
 
     for i in range(levels):
+        too_many_levels = ValueError(
+            f"Level {i + 1} would have less than two nodes, use at most {i} level(s)."
+        )
+        if Gs[i].N <= 2:
+            raise too_many_levels
+
         if downsampling_method == "largest_eigenvector":
             if Gs[i]._U is not None:
                 V = Gs[i].U[:, -1]
@@ -270,6 +269,8 @@ def graph_multiresolution(
 
             V *= np.sign(V[0])
             ind = np.nonzero(V >= 0)[0]
+            if len(ind) < 2:
+                raise too_many_levels
 
         else:
             raise NotImplementedError("Unknown graph downsampling method.")
@@ -349,7 +350,9 @@ def kron_reduction(G, ind):
     L_out_in = L[np.ix_(ind_comp, ind)].tocsc()
     L_comp = L[np.ix_(ind_comp, ind_comp)].tocsc()
 
-    Lnew = L_red - L_in_out.dot(linalg.spsolve(L_comp, L_out_in))
+    # The solution is a flat array when only one node is kept.
+    solution = sparse.csc_matrix(linalg.spsolve(L_comp, L_out_in))
+    Lnew = L_red - L_in_out.dot(solution.reshape(L_out_in.shape))
 
     # Make the laplacian symmetric if it is almost symmetric!
     if np.abs(Lnew - Lnew.T).sum() < np.spacing(1) * np.abs(Lnew).sum():
@@ -383,7 +386,7 @@ def pyramid_analysis(Gs, f, **kwargs):
     Gs : list of graphs
         A multiresolution sequence of graph structures.
     f : ndarray
-        Graph signal to analyze.
+        Graph signal to analyze, or one per column.
     h_filters : list
         A list of filter that will be used for the analysis and sythesis operator.
         If only one filter is given, it will be used for all levels.
@@ -443,7 +446,7 @@ def pyramid_analysis(Gs, f, **kwargs):
     return ca, pe
 
 
-def pyramid_synthesis(Gs, cap, pe, order=30, **kwargs):
+def pyramid_synthesis(Gs, cap, pe, order=100, **kwargs):
     r"""Synthesize a signal from its pyramid coefficients.
 
     Parameters
@@ -457,7 +460,8 @@ def pyramid_synthesis(Gs, cap, pe, order=30, **kwargs):
     use_exact : bool
         To use exact graph spectral filtering instead of the Chebyshev approximation.
     order : int
-        Degree of the Chebyshev approximation (default=30).
+        Degree of the Chebyshev approximation (default=100). The interpolation
+        has to be the same as in the analysis to recover the signal.
     least_squares : bool
         To use the least squares synthesis (default=False).
     h_filters : ndarray

@@ -84,6 +84,8 @@ class Modulation(Filter):
     >>> # Design the filter banks.
     >>> g = filters.Heat(G, 500)
     >>> g1 = filters.Modulation(G, g, modulation_first=False)
+    >>> g1
+    Modulation(in=1, out=90)
     >>> g2 = filters.Modulation(G, g, modulation_first=True)
     >>> _ = g1.plot(sum=False, labels=False)
     >>>

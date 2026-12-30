@@ -18,12 +18,6 @@ def test_graph():
 
 
 @pytest.fixture(scope="module")
-def rng():
-    """Random number generator."""
-    return np.random.default_rng(42)
-
-
-@pytest.fixture(scope="module")
 def test_signal(test_graph, rng):
     """Test signal for filtering."""
     return rng.uniform(size=test_graph.N)

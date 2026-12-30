@@ -23,6 +23,17 @@ Unreleased
 * ``reduction.graph_sparsify`` keeps the coordinates of the graph, and returns a
   Laplacian (with the degrees on the diagonal) when it is given one.
 * ``reduction.kron_reduction`` works on graphs without coordinates.
+* Fixed crashes when ``reduction.graph_multiresolution`` runs out of nodes. It now
+  raises an error that says how many levels are possible.
+* Fixed ``reduction.kron_reduction`` when only one node is kept.
+* Fixed ``reduction.interpolate`` and ``reduction.pyramid_analysis``, which mixed
+  up the values of several signals, and changed the shape of a single one.
+* ``reduction.pyramid_synthesis`` recovers the signal with its default
+  parameters. It interpolates with order 100, like the analysis.
+* The largest eigenvalue is estimated again after ``compute_laplacian`` has
+  changed the type of the Laplacian. ``lmax`` was ``None`` and filters failed.
+* Fixed ``NNGraph`` and ``sparse_distance_matrix()`` for identical points. Nodes
+  got self-loops, and lost a neighbor instead.
 * Fixed ``test_fourier_basis`` sign flip handling on the first eigenvector
   (``eigsh`` may return the constant eigenvector with a negative sign on
   some platforms), using ``np.abs()`` consistent with line 321.
@@ -30,6 +41,19 @@ Unreleased
   (``QT_OPENGL=software``, ``LIBGL_ALWAYS_SOFTWARE=1``) and disabling
   OpenGL in pyqtgraph (``pg.setConfigOption('useOpenGL', False)``).
   Re-added ``backend="pyqtgraph"`` plotting tests.
+* ``Graph.plot()`` accepts new parameters: ``cmap`` for custom colormaps,
+  ``alphan`` and ``alphav`` for node/edge transparency, and ``edge_weights``
+  for coloring edges by signal weights (PR #147).
+* Added ``__repr__`` doctest examples to all graph and filter classes,
+  showing the output of ``repr()`` for each class (PR #79).
+* Pin pyqtgraph to >=0.14.0 and drop Python 3.8 and 3.9 support
+  (requires-python now >=3.10), since pyqtgraph >=0.14.0 requires
+  Python >=3.10.
+* Added ``pygsp/_nearest_neighbor.py`` with a ``nearest_neighbor()`` function
+  supporting k-NN and radius searches across multiple backends
+  (scipy-pdist, scipy-kdtree, scipy-ckdtree, flann, nmslib), plus
+  ``sparse_distance_matrix()`` and ``distances_from_edge_mask()`` helpers
+  (PR #43).
 
 0.6.0 (2025-09-11)
 ------------------

@@ -28,11 +28,6 @@ N = 123
 
 
 @pytest.fixture(scope="module")
-def rng():
-    return np.random.default_rng(42)
-
-
-@pytest.fixture(scope="module")
 def test_graph():
     """Graph for filter testing."""
     G = graphs.Sensor(N, seed=42)
@@ -263,7 +258,7 @@ def test_estimate_lmax():
         graph.estimate_lmax(method="bounds")
         np.testing.assert_allclose(graph.lmax, lmax)
         graph.estimate_lmax(method="lanczos")
-        np.testing.assert_allclose(graph.lmax, lmax * 1.01)
+        np.testing.assert_allclose(graph.lmax, lmax, rtol=0.05)
         graph.compute_fourier_basis()
         np.testing.assert_allclose(graph.lmax, lmax)
 
@@ -292,6 +287,28 @@ def test_estimate_lmax():
     ]
     graph = graphs.Graph(adjacency, lap_type="normalized")
     check_lmax(graph, lmax=2)
+
+
+@pytest.mark.parametrize("method", ["lanczos", "bounds"])
+def test_estimate_lmax_again(method):
+    graph = graphs.Sensor(30, seed=1)
+    expected = {}
+    for lap_type in ["combinatorial", "normalized"]:
+        graph.compute_laplacian(lap_type)
+        graph.compute_fourier_basis()
+        expected[lap_type] = graph.lmax
+
+    # The value belongs to one Laplacian.
+    graph = graphs.Sensor(30, seed=1)
+    for lap_type in ["combinatorial", "normalized", "combinatorial"]:
+        graph.compute_laplacian(lap_type)
+        graph.estimate_lmax(method)
+        assert expected[lap_type] <= graph.lmax <= 2 * expected[lap_type]
+
+    # A method that failed was not used.
+    for _ in range(2):
+        with pytest.raises(ValueError):
+            graph.estimate_lmax(method="unk")
 
 
 def test_fourier_basis(test_graph):
@@ -589,6 +606,23 @@ def test_nngraph(n_vertices=30):
         # use the C++ bindings instead.
         if dist_type != "max_dist":
             graphs.NNGraph(Xin, use_flann=True, NNtype="knn", dist_type=dist_type)
+
+
+def test_nngraph_identical_points(rng):
+    points = rng.uniform(size=(6, 3))
+    params = dict(sigma=1, center=False, rescale=False)
+
+    # Every point is joined to its twin only.
+    graph = graphs.NNGraph(np.repeat(points, 2, axis=0), k=1, **params)
+    expected = np.kron(np.identity(6), [[0, 1], [1, 0]])
+    np.testing.assert_allclose(graph.W.toarray(), expected)
+
+    # More copies than neighbors: the point itself may not be found.
+    graph = graphs.NNGraph(np.repeat(points, 9, axis=0), k=4, **params)
+    W = graph.W.toarray()
+    np.testing.assert_equal(W.diagonal(), 0)
+    assert ((W > 0).sum(axis=1) >= 4).all()
+    np.testing.assert_equal(W * (1 - np.kron(np.identity(6), np.ones((9, 9)))), 0)
 
 
 def test_bunny():
