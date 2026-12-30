@@ -173,6 +173,43 @@ class TestSparseDistanceMatrix:
         assert W.shape == (200, 200)
 
 
+class TestDistanceToSelf:
+    """The point itself is not a neighbor, wherever the search returns it."""
+
+    @pytest.mark.parametrize('copies', [1, 2, 10])
+    @pytest.mark.parametrize('kind', ['knn', 'radius'])
+    @pytest.mark.parametrize(
+        'backend', ['scipy-pdist', 'scipy-kdtree', 'scipy-ckdtree']
+    )
+    def test_against_all_distances(self, backend, kind, copies):
+        points = np.random.default_rng(0).uniform(size=(20, 2))
+        points = np.repeat(points, copies, axis=0)
+        expected = np.linalg.norm(points[:, None] - points[None], axis=-1)
+
+        neighbors, distances = nearest_neighbor(
+            points, kind=kind, k=5, radius=0.25, backend=backend
+        )
+        W = sparse_distance_matrix(neighbors, distances, symmetrize=False).tocoo()
+
+        assert not np.any(W.row == W.col)
+        np.testing.assert_allclose(W.data, expected[W.row, W.col], atol=1e-12)
+        found = np.zeros(expected.shape, dtype=bool)
+        found[W.row, W.col] = True
+        np.fill_diagonal(expected, np.inf)
+        if kind == 'radius':
+            np.testing.assert_array_equal(found, expected < 0.25)
+        else:
+            np.testing.assert_array_equal(found.sum(axis=1), 5)
+            farthest = np.where(found, expected, 0).max(axis=1)
+            np.testing.assert_allclose(farthest, np.sort(expected)[:, 4], atol=1e-12)
+
+    def test_any_order(self):
+        neighbors = [np.array([1, 0, 2]), np.array([0, 1]), np.array([0, 2])]
+        distances = [np.array([3., 0., 4.]), np.array([3., 0.]), np.array([4., 0.])]
+        W = sparse_distance_matrix(neighbors, distances)
+        np.testing.assert_array_equal(W.toarray(), [[0, 3, 4], [3, 0, 0], [4, 0, 0]])
+
+
 class TestSafeMode:
     """Test safe-mode validation in sparse_distance_matrix."""
 
