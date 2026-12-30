@@ -182,6 +182,13 @@ Nearest-neighbors graphs constructed from point clouds
     Sphere
     TwoMoons
 
+Learning graphs from data
+-------------------------
+
+.. autosummary::
+
+    LearnedFromSmoothSignals
+
 """
 
 from .airfoil import Airfoil  # noqa: F401
@@ -213,3 +220,4 @@ from .star import Star  # noqa: F401
 from .stochasticblockmodel import StochasticBlockModel  # noqa: F401
 from .swissroll import SwissRoll  # noqa: F401
 from .torus import Torus  # noqa: F401
+from .learned import LearnedFromSmoothSignals  # noqa: F401
