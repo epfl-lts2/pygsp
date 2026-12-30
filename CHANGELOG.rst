@@ -9,6 +9,13 @@ and this project adheres to `Semantic Versioning <https://semver.org>`_.
 Unreleased
 ----------
 
+* ``Graph.plot()`` accepts new parameters for customizing node and edge
+  appearance: ``cmap`` for the colormap (defaults to ``viridis``),
+  ``alphan`` for node transparency, ``alphav`` for edge transparency,
+  and ``edge_weights`` for coloring edges by signal values.
+* Fixed matplotlib colormapping warnings in ``plotting.py`` when using
+  pre-set colors: ``vmin``/``vmax`` are now only passed for data arrays,
+  not color specifications (PR #147).
 * Fixed ``utils.resistance_distance``, which returned wrong distances when
   round-off hid the singularity of the Laplacian.
 * Fixed ``reduction.graph_sparsify``, and ``reduction.graph_multiresolution``
