@@ -9,6 +9,12 @@ and this project adheres to `Semantic Versioning <https://semver.org>`_.
 Unreleased
 ----------
 
+* Fixed ``test_laplacian`` for normalized Laplacians on graphs with disconnected
+  vertices: the diagonal is now correctly expected to be 0 for isolated vertices
+  instead of 1.
+* Relaxed ``test_estimate_lmax_again`` to allow 1% tolerance when comparing
+  Lanczos estimates to true eigenvalues, accounting for numerical precision
+  differences across platforms and SciPy versions.
 * Fixed ``utils.resistance_distance``, which returned wrong distances when
   round-off hid the singularity of the Laplacian.
 * Fixed ``reduction.graph_sparsify``, and ``reduction.graph_multiresolution``
