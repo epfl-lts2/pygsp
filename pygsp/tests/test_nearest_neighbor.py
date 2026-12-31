@@ -307,10 +307,10 @@ class TestRadiusSearchOptimization:
         data = np.random.default_rng(0).uniform(size=(20, 3))
         nn, dists = nearest_neighbor(data, kind='radius', radius=1e-10,
                                      backend=backend)
-        for n, d in zip(nn, dists):
+        for i, (n, d) in enumerate(zip(nn, dists)):
             # Only self is within tiny radius
             assert len(n) == 1
-            assert n[0] == list(nn).index(n)
+            assert n[0] == i
 
     @pytest.mark.parametrize('backend', ['scipy-kdtree', 'scipy-ckdtree'])
     def test_radius_all_points(self, backend):
@@ -322,27 +322,70 @@ class TestRadiusSearchOptimization:
             assert len(n) == 20  # all points within radius
 
     @pytest.mark.parametrize('backend', ['scipy-kdtree', 'scipy-ckdtree'])
-    def test_radius_distances_correct(self, backend):
-        """Distances returned by radius search match actual distances."""
+    @pytest.mark.parametrize('metric', ['euclidean', 'manhattan', 'max_dist'])
+    def test_radius_distances_correct(self, backend, metric):
+        """Distances returned by radius search match actual distances per metric."""
+        from scipy.spatial.distance import minkowski
+
+        p = {
+            'euclidean': 2,
+            'manhattan': 1,
+            'max_dist': np.inf,
+        }[metric]
         data = np.random.default_rng(0).uniform(size=(50, 3))
-        nn, dists = nearest_neighbor(data, kind='radius', radius=0.3,
-                                     backend=backend)
+        radius = 0.3 if metric == 'euclidean' else 0.4
+        nn, dists = nearest_neighbor(data, kind='radius', radius=radius,
+                                     metric=metric, backend=backend)
         for i, (n, d) in enumerate(zip(nn, dists)):
-            # Verify each distance matches the actual Euclidean distance
             for j, dist in zip(n, d):
-                actual = np.linalg.norm(data[i] - data[j])
+                actual = minkowski(data[i], data[j], p=p)
                 np.testing.assert_allclose(dist, actual, atol=1e-6)
 
     @pytest.mark.parametrize('backend', ['scipy-kdtree', 'scipy-ckdtree'])
     def test_radius_consistency_across_metrics(self, backend):
         """Radius search results are consistent across metric types."""
+        from scipy.spatial.distance import minkowski
+
         data = np.random.default_rng(0).uniform(size=(30, 3))
-        radius = 0.25
-        for metric in ['euclidean', 'manhattan', 'max_dist']:
+        for metric, p in [('euclidean', 2), ('manhattan', 1), ('max_dist', np.inf)]:
+            radius = 0.25
             nn, dists = nearest_neighbor(data, kind='radius', radius=radius,
                                          metric=metric, backend=backend)
             # All points should have at least self
             assert all(len(n) >= 1 for n in nn)
-            # Distances should be non-negative and within radius (with eps tolerance)
-            for d in dists:
+            # Distances should be non-negative and match actual values under that metric
+            for i, (n, d) in enumerate(zip(nn, dists)):
                 assert all(dd >= 0 for dd in d)
+                for j, dist in zip(n, d):
+                    actual = minkowski(data[i], data[j], p=p)
+                    np.testing.assert_allclose(dist, actual, atol=1e-6)
+
+    @pytest.mark.parametrize('backend', ['scipy-kdtree', 'scipy-ckdtree'])
+    def test_radius_integration_sparse_distance_matrix(self, backend):
+        """End-to-end: nearest_neighbor(radius) -> sparse_distance_matrix produces correct graph."""
+        data = np.random.default_rng(0).uniform(size=(30, 3))
+        radius = 0.3
+        nn, dists = nearest_neighbor(data, kind='radius', radius=radius,
+                                     backend=backend)
+        W = sparse_distance_matrix(nn, dists, symmetrize=False)
+
+        # No self-loops
+        assert W.shape == (30, 30)
+        assert W.diagonal().sum() == 0.0
+
+        # All edges are within radius and match actual distances
+        expected = np.linalg.norm(data[:, None] - data[None], axis=-1)
+        W_coo = W.tocoo()
+        for d_val, r, c in zip(W_coo.data, W_coo.row, W_coo.col):
+            assert d_val <= radius + 1e-12, f"Edge ({r},{c}) distance {d_val} > radius {radius}"
+            np.testing.assert_allclose(d_val, expected[r, c], atol=1e-12)
+
+        # All pairs within radius have an edge in the matrix
+        found = np.zeros((30, 30), dtype=bool)
+        found[W_coo.row, W_coo.col] = True
+        for i in range(30):
+            for j in range(30):
+                if i == j:
+                    continue
+                if expected[i, j] < radius:
+                    assert found[i, j], f"Missing edge ({i},{j}) with distance {expected[i, j]}"

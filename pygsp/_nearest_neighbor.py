@@ -44,6 +44,10 @@ def _scipy_kdtree(features, _, order, kind, k, radius, params):
     # radius search: use query_ball_point to avoid allocating NxN matrix
     neigh = [np.asarray(tree.query_ball_point(f, radius, p=order, eps=eps))
              for f in features]
+    # 'minkowski' works as a universal metric here because scipy's KDTree
+    # only supports Minkowski distances (p=order): euclidean is p=2,
+    # manhattan is p=1, max_dist is p=inf. The order variable was already
+    # resolved by the caller.
     dist = [cdist(features[i:i+1], features[n], metric='minkowski', p=order)
             .ravel() for i, n in enumerate(neigh)]
     return neigh, dist
@@ -65,6 +69,9 @@ def _scipy_ckdtree(features, _, order, kind, k, radius, params):
     # radius search: use query_ball_point to avoid allocating NxN matrix
     neigh = [np.asarray(tree.query_ball_point(f, radius, p=order, eps=eps))
              for f in features]
+    # 'minkowski' works as a universal metric here because scipy's cKDTree
+    # only supports Minkowski distances (p=order). The order variable was
+    # already resolved by the caller.
     dist = [cdist(features[i:i+1], features[n], metric='minkowski', p=order)
             .ravel() for i, n in enumerate(neigh)]
     return neigh, dist
