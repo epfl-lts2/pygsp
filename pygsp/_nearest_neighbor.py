@@ -6,7 +6,6 @@ import numpy as np
 from scipy import sparse, spatial
 from scipy.linalg import norm
 from pygsp import utils
-from scipy.spatial.distance import cdist
 
 _logger = utils.build_logger(__name__)
 
@@ -33,6 +32,25 @@ def _scipy_pdist(features, metric, order, kind, k, radius, params):
     return neighbors, distances
 
 
+def _kdtree_radius(tree, order, radius, eps):
+    X = tree.data
+    neighbors = []
+    distances = []
+    for x, neighbor in zip(X, tree.query_ball_point(X, radius, p=order, eps=eps,
+                                                    workers=-1)):
+        neighbor = np.asarray(neighbor, dtype=int)
+        diff = np.abs(X[neighbor] - x)
+        if tree.boxsize is not None:  # periodic, except where boxsize is 0
+            diff = np.where(tree.boxsize > 0,
+                            np.minimum(diff, tree.boxsize - diff), diff)
+        distance = norm(diff, ord=order, axis=1)
+        # query_ball_point includes the boundary, and exceeds it if eps > 0.
+        mask = distance < radius
+        neighbors.append(neighbor[mask])
+        distances.append(distance[mask])
+    return neighbors, distances
+
+
 def _scipy_kdtree(features, _, order, kind, k, radius, params):
     if order is None:
         raise ValueError('invalid metric for scipy-kdtree')
@@ -41,16 +59,7 @@ def _scipy_kdtree(features, _, order, kind, k, radius, params):
     if kind == 'knn':
         distances, neighbors = tree.query(features, k=k + 1, p=order, eps=eps)
         return neighbors, distances
-    # radius search: use query_ball_point to avoid allocating NxN matrix
-    neigh = [np.asarray(tree.query_ball_point(f, radius, p=order, eps=eps))
-             for f in features]
-    # 'minkowski' works as a universal metric here because scipy's KDTree
-    # only supports Minkowski distances (p=order): euclidean is p=2,
-    # manhattan is p=1, max_dist is p=inf. The order variable was already
-    # resolved by the caller.
-    dist = [cdist(features[i:i+1], features[n], metric='minkowski', p=order)
-            .ravel() for i, n in enumerate(neigh)]
-    return neigh, dist
+    return _kdtree_radius(tree, order, radius, eps)
 
 
 def _scipy_ckdtree(features, _, order, kind, k, radius, params):
@@ -66,15 +75,7 @@ def _scipy_ckdtree(features, _, order, kind, k, radius, params):
         except TypeError:
             distances, neighbors = tree.query(features, k=k + 1, p=order, eps=eps)
         return neighbors, distances
-    # radius search: use query_ball_point to avoid allocating NxN matrix
-    neigh = [np.asarray(tree.query_ball_point(f, radius, p=order, eps=eps))
-             for f in features]
-    # 'minkowski' works as a universal metric here because scipy's cKDTree
-    # only supports Minkowski distances (p=order). The order variable was
-    # already resolved by the caller.
-    dist = [cdist(features[i:i+1], features[n], metric='minkowski', p=order)
-            .ravel() for i, n in enumerate(neigh)]
-    return neigh, dist
+    return _kdtree_radius(tree, order, radius, eps)
 
 
 def _flann(features, metric, order, kind, k, radius, params):

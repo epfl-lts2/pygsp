@@ -389,3 +389,34 @@ class TestRadiusSearchOptimization:
                     continue
                 if expected[i, j] < radius:
                     assert found[i, j], f"Missing edge ({i},{j}) with distance {expected[i, j]}"
+
+    @pytest.mark.parametrize('backend', ['scipy-kdtree', 'scipy-ckdtree'])
+    def test_radius_excludes_boundary(self, backend):
+        """Points at exactly the radius are excluded, as with scipy-pdist."""
+        grid = np.argwhere(np.ones((5, 5))).astype(float)
+        for radius in [1, 2]:
+            nn, _ = nearest_neighbor(grid, kind='radius', radius=radius,
+                                     backend=backend)
+            expected, _ = nearest_neighbor(grid, kind='radius', radius=radius,
+                                           backend='scipy-pdist')
+            for n, e in zip(nn, expected):
+                np.testing.assert_array_equal(np.sort(n), e)
+
+    @pytest.mark.parametrize('backend', ['scipy-kdtree', 'scipy-ckdtree'])
+    def test_radius_periodic(self, backend):
+        """Distances wrap around periodic dimensions only."""
+        data = np.array([[0.01, 0.01], [0.99, 0.01], [0.01, 0.99]])
+        nn, dists = nearest_neighbor(data, kind='radius', radius=0.1,
+                                     backend=backend, boxsize=[1, 0])
+        W = sparse_distance_matrix(nn, dists, symmetrize=False).toarray()
+        expected = np.zeros((3, 3))
+        expected[0, 1] = expected[1, 0] = 0.02
+        np.testing.assert_allclose(W, expected)
+
+    @pytest.mark.parametrize('backend', ['scipy-kdtree', 'scipy-ckdtree'])
+    def test_radius_eps(self, backend):
+        """An approximate search never exceeds the radius."""
+        data = np.random.default_rng(0).uniform(size=(1000, 2))
+        _, dists = nearest_neighbor(data, kind='radius', radius=0.3,
+                                    backend=backend, eps=0.5)
+        assert max(d.max() for d in dists) < 0.3
