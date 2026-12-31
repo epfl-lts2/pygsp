@@ -16,6 +16,12 @@ Unreleased
 * Fixed matplotlib colormapping warnings in ``plotting.py`` when using
   pre-set colors: ``vmin``/``vmax`` are now only passed for data arrays,
   not color specifications (PR #147).
+* Fixed ``test_laplacian`` for normalized Laplacians on graphs with disconnected
+  vertices: the diagonal is now correctly expected to be 0 for isolated vertices
+  instead of 1.
+* Relaxed ``test_estimate_lmax_again`` to allow 1% tolerance when comparing
+  Lanczos estimates to true eigenvalues, accounting for numerical precision
+  differences across platforms and SciPy versions.
 * Fixed ``utils.resistance_distance``, which returned wrong distances when
   round-off hid the singularity of the Laplacian.
 * Fixed ``reduction.graph_sparsify``, and ``reduction.graph_multiresolution``
