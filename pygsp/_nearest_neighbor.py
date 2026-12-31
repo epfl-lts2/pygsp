@@ -6,7 +6,6 @@ import numpy as np
 from scipy import sparse, spatial
 from scipy.linalg import norm
 from pygsp import utils
-from pygsp.utils import distanz
 
 _logger = utils.build_logger(__name__)
 
@@ -33,27 +32,34 @@ def _scipy_pdist(features, metric, order, kind, k, radius, params):
     return neighbors, distances
 
 
+def _kdtree_radius(tree, order, radius, eps):
+    X = tree.data
+    neighbors = []
+    distances = []
+    for x, neighbor in zip(X, tree.query_ball_point(X, radius, p=order, eps=eps,
+                                                    workers=-1)):
+        neighbor = np.asarray(neighbor, dtype=int)
+        diff = np.abs(X[neighbor] - x)
+        if tree.boxsize is not None:  # periodic, except where boxsize is 0
+            diff = np.where(tree.boxsize > 0,
+                            np.minimum(diff, tree.boxsize - diff), diff)
+        distance = norm(diff, ord=order, axis=1)
+        # query_ball_point includes the boundary, and exceeds it if eps > 0.
+        mask = distance < radius
+        neighbors.append(neighbor[mask])
+        distances.append(distance[mask])
+    return neighbors, distances
+
+
 def _scipy_kdtree(features, _, order, kind, k, radius, params):
     if order is None:
         raise ValueError('invalid metric for scipy-kdtree')
     eps = params.pop('eps', 0)
     tree = spatial.KDTree(features, **params)
-    params = dict(p=order, eps=eps)
     if kind == 'knn':
-        params['k'] = k + 1
-    elif kind == 'radius':
-        params['k'] = features.shape[0]  # number of vertices
-        params['distance_upper_bound'] = radius
-    distances, neighbors = tree.query(features, **params)
-    if kind == 'radius':
-        dist = []
-        neigh = []
-        for distance, neighbor in zip(distances, neighbors):
-            mask = (distance != np.inf)
-            dist.append(distance[mask])
-            neigh.append(neighbor[mask])
-        return neigh, dist
-    return neighbors, distances
+        distances, neighbors = tree.query(features, k=k + 1, p=order, eps=eps)
+        return neighbors, distances
+    return _kdtree_radius(tree, order, radius, eps)
 
 
 def _scipy_ckdtree(features, _, order, kind, k, radius, params):
@@ -61,26 +67,15 @@ def _scipy_ckdtree(features, _, order, kind, k, radius, params):
         raise ValueError('invalid metric for scipy-kdtree')
     eps = params.pop('eps', 0)
     tree = spatial.cKDTree(features, **params)
-    params = dict(p=order, eps=eps)
     if kind == 'knn':
-        params['k'] = k + 1
-    elif kind == 'radius':
-        params['k'] = features.shape[0]  # number of vertices
-        params['distance_upper_bound'] = radius
-    try:
-        distances, neighbors = tree.query(features, n_jobs=-1, **params)
-    except TypeError:
-        distances, neighbors = tree.query(features, **params)
-    if kind == 'knn':
+        try:
+            distances, neighbors = tree.query(
+                features, k=k + 1, p=order, eps=eps, n_jobs=-1
+            )
+        except TypeError:
+            distances, neighbors = tree.query(features, k=k + 1, p=order, eps=eps)
         return neighbors, distances
-    elif kind == 'radius':
-        dist = []
-        neigh = []
-        for distance, neighbor in zip(distances, neighbors):
-            mask = (distance != np.inf)
-            dist.append(distance[mask])
-            neigh.append(neighbor[mask])
-        return neigh, dist
+    return _kdtree_radius(tree, order, radius, eps)
 
 
 def _flann(features, metric, order, kind, k, radius, params):
