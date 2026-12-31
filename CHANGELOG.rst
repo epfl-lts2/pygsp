@@ -9,6 +9,12 @@ and this project adheres to `Semantic Versioning <https://semver.org>`_.
 Unreleased
 ----------
 
+* Fixed ``test_laplacian`` for normalized Laplacians on graphs with disconnected
+  vertices: the diagonal is now correctly expected to be 0 for isolated vertices
+  instead of 1.
+* Relaxed ``test_estimate_lmax_again`` to allow 1% tolerance when comparing
+  Lanczos estimates to true eigenvalues, accounting for numerical precision
+  differences across platforms and SciPy versions.
 * Fixed ``utils.resistance_distance``, which returned wrong distances when
   round-off hid the singularity of the Laplacian.
 * Fixed ``reduction.graph_sparsify``, and ``reduction.graph_multiresolution``
@@ -27,6 +33,8 @@ Unreleased
   changed the type of the Laplacian. ``lmax`` was ``None`` and filters failed.
 * Fixed ``NNGraph`` and ``sparse_distance_matrix()`` for identical points. Nodes
   got self-loops, and lost a neighbor instead.
+* Fixed ``Community`` graphs with ``k_neigh``, which had no edges inside the
+  communities.
 * Fixed ``test_fourier_basis`` sign flip handling on the first eigenvector
   (``eigsh`` may return the constant eigenvector with a negative sign on
   some platforms), using ``np.abs()`` consistent with line 321.
