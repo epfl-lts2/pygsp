@@ -57,6 +57,8 @@ Unreleased
   graphs without a signal (PR #147).
 * Added ``__repr__`` doctest examples to all graph and filter classes,
   showing the output of ``repr()`` for each class (PR #79).
+* Fixed ``LearnedFromSmoothSignals`` with ``verbosity=3``, which raised a
+  ``KeyError`` when printing the first iteration.
 * Fixed ``Graph.set_coordinates("community2D")`` for graphs whose ``info`` has
   ``node_com`` but not ``comm_sizes``, which raised a ``NameError``.
 * Pin pyqtgraph to >=0.14.0 and drop Python 3.8 and 3.9 support
