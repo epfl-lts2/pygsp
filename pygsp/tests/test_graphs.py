@@ -971,6 +971,14 @@ def test_stochasticblockmodel():
         graphs.StochasticBlockModel(N=100, p=0, q=0, connected=True)
 
 
+def test_stochasticblockmodel_matrix():
+    M = [[0.9, 0.1], [0.1, 0.8]]
+    G = graphs.StochasticBlockModel(N=50, k=2, M=M, seed=42)
+    expected = graphs.StochasticBlockModel(N=50, k=2, p=[0.9, 0.8], q=0.1, seed=42)
+    np.testing.assert_equal(G.W.toarray(), expected.W.toarray())
+    assert "k=2, directed=False" in repr(G)
+
+
 def test_airfoil():
     graphs.Airfoil()
 

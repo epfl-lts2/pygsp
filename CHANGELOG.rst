@@ -48,6 +48,8 @@ Unreleased
   communities.
 * Fixed ``Ring`` graphs with ``k = N / 2``. The edges between opposite vertices all
   went to the first vertex instead.
+* Fixed ``StochasticBlockModel`` with a probability matrix ``M``. ``repr()`` and
+  ``plot()`` raised an ``AttributeError``, and ``M`` couldn't be a list.
 * Fixed ``test_fourier_basis`` sign flip handling on the first eigenvector
   (``eigsh`` may return the constant eigenvector with a negative sign on
   some platforms), using ``np.abs()`` consistent with line 321.
