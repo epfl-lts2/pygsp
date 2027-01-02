@@ -112,6 +112,9 @@ class StochasticBlockModel(Graph):
 
             M = q
             M.flat[:: k + 1] = p  # edit the diagonal terms
+        else:
+            self.p, self.q = None, None
+            M = np.asarray(M)
 
         self.M = M
 
