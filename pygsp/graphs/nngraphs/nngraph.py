@@ -1,10 +1,7 @@
-import traceback
-
 import numpy as np
-from scipy import sparse, spatial
-from scipy.spatial import distance
 
 from pygsp import utils
+from pygsp._nearest_neighbor import nearest_neighbor, sparse_distance_matrix
 
 from ..graph import Graph  # prevent circular import in Python < 3.5
 
@@ -35,6 +32,56 @@ def _import_sklearn_neighbors():
             "Original exception: {}".format(e)
         )
     return NearestNeighbors
+
+
+def _flann_knn(features, k, dist_type, order):
+    """Search with FLANN, or scikit-learn or SciPy if it isn't available."""
+    try:
+        pfl = _import_pfl()
+        pfl.set_distance_type(dist_type, order=order)
+        flann = pfl.FLANN()
+
+        # Default FLANN parameters (I tried changing the algorithm and
+        # testing performance on huge matrices, but the default one
+        # seems to work best).
+        neighbors, distances = flann.nn(
+            features, features, num_neighbors=(k + 1), algorithm="kdtree"
+        )
+        _logger.debug("Using pyflann for k-NN search")
+        return neighbors, distances
+    except ImportError:
+        _logger.debug("pyflann not available, trying scikit-learn fallback")
+
+    # Map distance types to sklearn metrics
+    metric = {
+        "manhattan": "manhattan",
+        "max_dist": "chebyshev",
+        "minkowski": "minkowski",
+    }.get(dist_type, "euclidean")
+    metric_params = {}
+    if metric == "minkowski":
+        if order > 0:
+            metric_params["p"] = order
+        else:
+            metric = "euclidean"  # Fallback to euclidean for invalid p
+
+    try:
+        NearestNeighbors = _import_sklearn_neighbors()
+        nbrs = NearestNeighbors(
+            n_neighbors=k + 1,
+            algorithm="auto",
+            metric=metric,
+            metric_params=metric_params,
+        ).fit(features)
+        distances, neighbors = nbrs.kneighbors(features)
+        _logger.debug("Using scikit-learn for k-NN search")
+        return neighbors, distances
+    except ImportError:
+        _logger.debug("scikit-learn not available, falling back to scipy")
+
+    return nearest_neighbor(
+        features, metric=dist_type, order=order, k=k, backend="scipy-kdtree"
+    )
 
 
 class NNGraph(Graph):
@@ -136,168 +183,29 @@ class NNGraph(Graph):
             scale = np.power(N, 1.0 / float(min(d, 3))) / 10.0
             Xout = Xout * (scale / bounding_radius)  # Don't modify the input.
 
-        # Translate distance type string to corresponding Minkowski order.
-        dist_translation = {
-            "euclidean": 2,
-            "manhattan": 1,
-            "max_dist": np.inf,
-            "minkowski": order,
-        }
-
+        params = dict(metric=dist_type, order=order, backend="scipy-kdtree")
         if self.NNtype == "knn":
-            spi = np.zeros(N * k)
-            spj = np.zeros(N * k)
-            spv = np.zeros(N * k)
-
             if self.use_flann:
-                # Try pyflann first
-                try:
-                    pfl = _import_pfl()
-                    pfl.set_distance_type(dist_type, order=order)
-                    flann = pfl.FLANN()
-
-                    # Default FLANN parameters (I tried changing the algorithm and
-                    # testing performance on huge matrices, but the default one
-                    # seems to work best).
-                    NN, D = flann.nn(
-                        Xout, Xout, num_neighbors=(k + 1), algorithm="kdtree"
-                    )
-                    _logger.debug("Using pyflann for k-NN search")
-
-                except ImportError:
-                    _logger.debug("pyflann not available, trying scikit-learn fallback")
-                    try:
-                        # Fallback to scikit-learn
-                        NearestNeighbors = _import_sklearn_neighbors()
-
-                        # Map distance types to sklearn metrics
-                        sklearn_metrics = {
-                            "euclidean": "euclidean",
-                            "manhattan": "manhattan",
-                            "max_dist": "chebyshev",
-                            "minkowski": "minkowski",
-                        }
-
-                        metric = sklearn_metrics.get(dist_type, "euclidean")
-                        metric_params = {}
-                        if dist_type == "minkowski":
-                            p_value = dist_translation[dist_type]
-                            # Ensure p is valid for sklearn (must be > 0)
-                            if p_value <= 0:
-                                metric = (
-                                    "euclidean"  # Fallback to euclidean for invalid p
-                                )
-                            else:
-                                metric_params["p"] = p_value
-
-                        nbrs = NearestNeighbors(
-                            n_neighbors=k + 1,
-                            algorithm="auto",
-                            metric=metric,
-                            metric_params=metric_params,
-                        ).fit(Xout)
-                        D, NN = nbrs.kneighbors(Xout)
-                        _logger.debug("Using scikit-learn for k-NN search")
-
-                    except ImportError:
-                        _logger.debug(
-                            "scikit-learn not available, falling back to scipy"
-                        )
-                        # Final fallback to scipy
-                        kdt = spatial.KDTree(Xout)
-                        D, NN = kdt.query(
-                            Xout, k=(k + 1), p=dist_translation[dist_type]
-                        )
-                        _logger.debug("Using scipy KDTree for k-NN search")
-
+                neighbors, distances = _flann_knn(Xout, k, dist_type, order)
             else:
-                kdt = spatial.KDTree(Xout)
-                D, NN = kdt.query(Xout, k=(k + 1), p=dist_translation[dist_type])
-                _logger.debug("Using scipy KDTree for k-NN search")
-
-            # Discard the distance to self. It isn't always the first one, because
-            # identical points are just as close. With more than k of them, the
-            # point itself may not even be found.
-            others = NN != np.arange(N)[:, np.newaxis]
-            others[others.all(axis=1), -1] = False
-            NN, D = NN[others].reshape(N, k), D[others].reshape(N, k)
-
-            if self.sigma is None:
-                self.sigma = np.mean(D)
-
-            for i in range(N):
-                spi[i * k : (i + 1) * k] = np.kron(np.ones(k), i)
-                spj[i * k : (i + 1) * k] = NN[i]
-                spv[i * k : (i + 1) * k] = np.exp(
-                    -np.power(D[i], 2) / float(self.sigma)
-                )
-
+                neighbors, distances = nearest_neighbor(Xout, k=k, **params)
         elif self.NNtype == "radius":
-            kdt = spatial.KDTree(Xout)
-            # Use query_ball_point for radius-based neighbor search
-            NN = [
-                kdt.query_ball_point(point, r=epsilon, p=dist_translation[dist_type])
-                for point in Xout
-            ]
-            # Compute distances for the neighbors found
-            D = []
-            for i, neighbors in enumerate(NN):
-                if len(neighbors) > 0:
-                    distances = [
-                        distance.minkowski(
-                            Xout[i], Xout[j], p=dist_translation[dist_type]
-                        )
-                        for j in neighbors
-                    ]
-                    D.append(distances)
-                else:
-                    D.append([])
-
-            if self.sigma is None:
-                # Calculate mean distance excluding self-references
-                all_distances = []
-                for i, neighbors in enumerate(NN):
-                    for idx, j in enumerate(neighbors):
-                        if j != i:  # Exclude self-reference
-                            all_distances.append(D[i][idx])
-
-                if all_distances:
-                    self.sigma = np.mean(all_distances)
-                else:
-                    # If no neighbors found, set a default sigma
-                    raise ValueError("No neighbors found")
-            count = 0
-            for i in range(N):
-                # Count neighbors excluding self
-                count = count + len([j for j in NN[i] if j != i])
-
-            spi = np.zeros(count)
-            spj = np.zeros(count)
-            spv = np.zeros(count)
-
-            start = 0
-            for i in range(N):
-                # Remove self-reference (index i) from neighbors
-                neighbors_no_self = [j for j in NN[i] if j != i]
-                distances_no_self = [D[i][idx] for idx, j in enumerate(NN[i]) if j != i]
-
-                leng = len(neighbors_no_self)
-                if leng > 0:
-                    spi[start : start + leng] = np.kron(np.ones(leng), i)
-                    spj[start : start + leng] = neighbors_no_self
-                    spv[start : start + leng] = np.exp(
-                        -np.power(distances_no_self, 2) / float(self.sigma)
-                    )
-                    start = start + leng
-
+            # Points at a distance of exactly epsilon are neighbors.
+            radius = np.nextafter(epsilon, np.inf)
+            neighbors, distances = nearest_neighbor(
+                Xout, kind="radius", radius=radius, **params
+            )
         else:
             raise ValueError(f"Unknown NNtype {self.NNtype}")
 
-        W = sparse.csc_matrix((spv, (spi, spj)), shape=(N, N))
+        W = sparse_distance_matrix(neighbors, distances, symmetrize=False)
 
-        # Sanity check
-        if np.shape(W)[0] != np.shape(W)[1]:
-            raise ValueError("Weight matrix W is not square")
+        if self.sigma is None:
+            if W.nnz == 0:
+                raise ValueError("No neighbors found")
+            self.sigma = np.mean(W.data)
+
+        W.data = np.exp(-np.power(W.data, 2) / float(self.sigma))
 
         # Enforce symmetry. Note that checking symmetry with
         # np.abs(W - W.T).sum() is as costly as the symmetrization itself.

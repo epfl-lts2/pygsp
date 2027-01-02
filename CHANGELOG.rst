@@ -36,6 +36,8 @@ Unreleased
   changed the type of the Laplacian. ``lmax`` was ``None`` and filters failed.
 * Fixed ``NNGraph`` and ``sparse_distance_matrix()`` for identical points. Nodes
   got self-loops, and lost a neighbor instead.
+* ``NNGraph`` uses the same neighbor search as graph learning, instead of its own.
+  Radius graphs are built faster.
 * Fixed ``NNGraph`` with ``center=False``, which modified the input points, and
   failed if they were integers.
 * Fixed ``Community`` graphs with ``k_neigh``, which had no edges inside the

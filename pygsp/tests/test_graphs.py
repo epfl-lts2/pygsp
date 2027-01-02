@@ -625,6 +625,35 @@ def test_nngraph_input_unchanged(rng, center, rescale):
         np.testing.assert_allclose(graph.W.toarray(), expected.W.toarray())
 
 
+@pytest.mark.parametrize("dist_type, p", [("euclidean", 2), ("manhattan", 1)])
+@pytest.mark.parametrize("NNtype", ["knn", "radius"])
+def test_nngraph_weights(rng, NNtype, dist_type, p):
+    points = rng.uniform(size=(40, 3))
+    params = dict(center=False, rescale=False, dist_type=dist_type)
+    graph = graphs.NNGraph(points, NNtype=NNtype, k=4, epsilon=0.5, **params)
+
+    distances = np.linalg.norm(points[:, np.newaxis] - points, ord=p, axis=2)
+    np.fill_diagonal(distances, np.inf)
+    if NNtype == "knn":
+        mask = distances <= np.sort(distances, axis=1)[:, [3]]
+    else:
+        mask = distances <= 0.5
+    sigma = distances[mask].mean()
+    expected = np.where(mask, np.exp(-(distances**2) / sigma), 0)
+    np.testing.assert_allclose(graph.sigma, sigma)
+    np.testing.assert_allclose(graph.W.toarray(), (expected + expected.T) / 2)
+
+
+def test_nngraph_radius_boundary():
+    # Points at a distance of exactly epsilon are neighbors.
+    points = np.arange(12.0)[:, np.newaxis]
+    params = dict(NNtype="radius", center=False, rescale=False)
+    assert graphs.NNGraph(points, epsilon=1, **params).n_edges == 11
+    with pytest.raises(ValueError, match="No neighbors found"):
+        graphs.NNGraph(points, epsilon=0.99, **params)
+    assert graphs.NNGraph(points, epsilon=0.99, sigma=1, **params).n_edges == 0
+
+
 def test_nngraph_identical_points(rng):
     points = rng.uniform(size=(6, 3))
     params = dict(sigma=1, center=False, rescale=False)
