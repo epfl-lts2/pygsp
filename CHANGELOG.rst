@@ -26,6 +26,8 @@ Unreleased
 * Fixed crashes when ``reduction.graph_multiresolution`` runs out of nodes. It now
   raises an error that says how many levels are possible.
 * Fixed ``reduction.kron_reduction`` when only one node is kept.
+* Fixed ``reduction.kron_reduction`` for graphs with large weights. Round-off
+  errors added edges and made the graph directed, so it couldn't be reduced again.
 * Fixed ``reduction.interpolate`` and ``reduction.pyramid_analysis``, which mixed
   up the values of several signals, and changed the shape of a single one.
 * ``reduction.pyramid_synthesis`` recovers the signal with its default

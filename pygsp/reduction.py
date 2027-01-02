@@ -354,19 +354,17 @@ def kron_reduction(G, ind):
     solution = sparse.csc_matrix(linalg.spsolve(L_comp, L_out_in))
     Lnew = L_red - L_in_out.dot(solution.reshape(L_out_in.shape))
 
-    # Make the laplacian symmetric if it is almost symmetric!
-    if np.abs(Lnew - Lnew.T).sum() < np.spacing(1) * np.abs(Lnew).sum():
+    # Make the laplacian symmetric if it is almost symmetric! The one of an
+    # undirected graph always is, except for round-off errors.
+    if (
+        isinstance(G, graphs.Graph)
+        or np.abs(Lnew - Lnew.T).sum() < np.spacing(1) * np.abs(Lnew).sum()
+    ):
         Lnew = (Lnew + Lnew.T) / 2.0
 
     if isinstance(G, graphs.Graph):
-        # Suppress the diagonal ? This is a good question?
+        # The degrees are on the diagonal, and the weights elsewhere.
         Wnew = sparse.diags(Lnew.diagonal(), 0) - Lnew
-        Snew = Lnew.diagonal() - np.ravel(Wnew.sum(0))
-        if np.linalg.norm(Snew, 2) >= np.spacing(1000):
-            Wnew = Wnew + sparse.diags(Snew, 0)
-
-        # Removing diagonal for stability
-        Wnew = Wnew - Wnew.diagonal()
 
         coords = G.coords[ind] if hasattr(G, "coords") else None
         Gnew = graphs.Graph(
