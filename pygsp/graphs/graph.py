@@ -1044,6 +1044,8 @@ class Graph(FourierMixIn, DifferenceMixIn, IOMixIn, LayoutMixIn):
         ax=None,
         title=None,
         backend=None,
+        *,
+        cmap=None,
     ):
         r"""Docstring overloaded at import time."""
         from pygsp.plotting import _plot_graph
@@ -1062,6 +1064,7 @@ class Graph(FourierMixIn, DifferenceMixIn, IOMixIn, LayoutMixIn):
             ax=ax,
             title=title,
             backend=backend,
+            cmap=cmap,
         )
 
     def plot_signal(self, *args, **kwargs):

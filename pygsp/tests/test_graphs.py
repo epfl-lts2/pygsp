@@ -712,6 +712,16 @@ def test_ring():
         graphs.Ring(5, k=3)
 
 
+@pytest.mark.parametrize("N, k", [(4, 2), (10, 3), (10, 5), (11, 5), (32, 16)])
+def test_ring_neighbors(N, k):
+    distance = np.abs(np.subtract.outer(np.arange(N), np.arange(N)))
+    distance = np.minimum(distance, N - distance)
+    expected = (distance > 0) & (distance <= k)
+    G = graphs.Ring(N, k=k)
+    np.testing.assert_array_equal(G.W.toarray(), expected)
+    assert not G.is_directed()
+
+
 def test_community():
     graphs.Community()
     graphs.Community(comm_density=0.2)

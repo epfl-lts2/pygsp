@@ -343,6 +343,7 @@ def _plot_graph(
     ax,
     title,
     backend,
+    cmap,
 ):
     r"""Plot a graph with signals as color or vertex size.
 
@@ -403,6 +404,11 @@ def _plot_graph(
     backend: {'matplotlib', 'pyqtgraph', None}
         Defines the drawing backend to use.
         Defaults to :data:`pygsp.plotting.BACKEND`.
+    cmap : str or :class:`matplotlib.colors.Colormap`
+        Colormap used when `vertex_color` is a signal.
+        Defaults to matplotlib's ``rcParams['image.cmap']``.
+        Not used for graphs with 1D coordinates.
+        Only available with the matplotlib backend.
 
     Returns
     -------
@@ -431,6 +437,7 @@ def _plot_graph(
     ...                      vertex_color='black')
     >>> fig, ax = graph.plot(vertex_size=graph.dw, indices=True,
     ...                      highlight=[17, 3, 16], edges=False)
+    >>> fig, ax = graph.plot(graph.U[:, 1], cmap='coolwarm')
 
     """
     if not hasattr(G, "coords") or G.coords is None:
@@ -482,13 +489,16 @@ def _plot_graph(
         else:
             return False  # No support for pyqtgraph (yet).
 
+    # Without a signal, matplotlib warns if given colormapping parameters.
     if vertex_color is None:
-        limits = [0, 0]
+        limits = [None, None]
+        cmap = None
         colorbar = False
         if backend == "matplotlib":
             vertex_color = (G.plotting["vertex_color"],)
     elif is_color(vertex_color):
-        limits = [0, 0]
+        limits = [None, None]
+        cmap = None
         colorbar = False
     else:
         vertex_color = np.asanyarray(vertex_color).squeeze()
@@ -557,6 +567,7 @@ def _plot_graph(
             limits=limits,
             ax=ax,
             title=title,
+            cmap=cmap,
         )
     else:
         raise ValueError(f"Unknown backend {backend}.")
@@ -575,6 +586,7 @@ def _plt_plot_graph(
     colorbar,
     limits,
     ax,
+    cmap,
 ):
     mpl, plt, mplot3d = _import_plt()
 
@@ -623,6 +635,7 @@ def _plt_plot_graph(
             zorder=2,
             vmin=limits[0],
             vmax=limits[1],
+            cmap=cmap,
         )
         if np.isscalar(vertex_size):
             size_hl = vertex_size

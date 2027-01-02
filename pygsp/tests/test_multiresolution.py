@@ -101,3 +101,31 @@ def test_graph_multiresolution_too_many_levels(graph, levels, compute_full_eigen
     assert Gs[-1].N >= 2
     with pytest.raises(ValueError, match=f"at most {levels} level"):
         reduction.graph_multiresolution(graph, levels + 1, **options)
+
+
+def test_kron_reduction_large_weights():
+    # Every second node of a path: two edges in series become one.
+    weights = np.random.default_rng(1).uniform(1, 100, size=1000)
+    graph = graphs.Graph(sparse.diags([weights, weights], [1, -1]).tocsr())
+    reduced = reduction.kron_reduction(graph, np.arange(0, 1001, 2))
+    assert reduced.n_edges == 500
+    assert not reduced.is_directed()
+    expected = weights[::2] * weights[1::2] / (weights[::2] + weights[1::2])
+    np.testing.assert_allclose(reduced.W.diagonal(1), expected)
+
+
+@pytest.mark.parametrize("scale", [1e-3, 1, 1e3])
+def test_graph_multiresolution_scale(graph, scale):
+    # The unit of the weights doesn't matter.
+    graph.compute_fourier_basis()
+    scaled = graphs.Graph(graph.W * scale)
+    scaled.compute_fourier_basis()
+    options = dict(levels=3, sparsify=False, compute_full_eigen=True)
+    Gs = reduction.graph_multiresolution(graph, **options)
+    scaled_Gs = reduction.graph_multiresolution(scaled, **options)
+    for G, scaled_G in zip(Gs, scaled_Gs):
+        assert not scaled_G.is_directed()
+        assert scaled_G.n_edges == G.n_edges
+        np.testing.assert_allclose(
+            scaled_G.W.toarray(), G.W.toarray() * scale, atol=1e-10 * scale
+        )
