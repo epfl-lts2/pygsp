@@ -749,6 +749,80 @@ def test_sphere():
     graphs.Sphere()
 
 
+@pytest.mark.parametrize("poles", [0, 1, 2])
+@pytest.mark.parametrize("nlat, nlon", [(3, 3), (5, 8), (6, 7)])
+def test_sphere_equiangular(nlat, nlon, poles):
+    G = graphs.SphereEquiangular(nlat, nlon, poles)
+    n_rings = nlat - poles
+    assert G.n_vertices == n_rings * nlon + poles
+    # Closed rings, and nlon edges between two latitudes.
+    assert G.n_edges == n_rings * nlon + (nlat - 1) * nlon
+    assert not G.is_directed()
+    assert G.is_connected()
+    assert not G.has_loops()
+    np.testing.assert_allclose(np.linalg.norm(G.coords, axis=1), 1)
+
+    # Same angle between latitudes, and between the vertices of a ring.
+    lat, lon = G.signals["lat"], G.signals["lon"]
+    dlat = np.pi / (nlat - 1 if poles == 2 else nlat)
+    first = np.pi / 2 - (dlat / 2 if poles == 0 else 0)
+    north, south = int(poles >= 1), int(poles == 2)
+    rings = slice(north, G.n_vertices - south)
+    np.testing.assert_allclose(
+        lat[rings].reshape(n_rings, nlon),
+        np.tile(first - dlat * (north + np.arange(n_rings)), (nlon, 1)).T,
+        atol=1e-12,
+    )
+    np.testing.assert_allclose(
+        lon[rings].reshape(n_rings, nlon),
+        np.tile(2 * np.pi * np.arange(nlon) / nlon, (n_rings, 1)),
+    )
+
+    # Poles are connected to the whole nearest ring, others to 4 neighbors at most.
+    expected = np.full((n_rings, nlon), 4)
+    if poles == 0:
+        expected[0] -= 1
+    if poles <= 1:
+        expected[-1] -= 1
+    np.testing.assert_equal(G.d[rings], expected.ravel())
+    if poles >= 1:
+        np.testing.assert_allclose(G.coords[0], [0, 0, 1], atol=1e-12)
+        assert G.d[0] == nlon
+    if poles == 2:
+        np.testing.assert_allclose(G.coords[-1], [0, 0, -1], atol=1e-12)
+        assert G.d[-1] == nlon
+
+    # Weights are the inverse of the distances.
+    sources, targets, weights = G.get_edge_list()
+    distances = np.linalg.norm(G.coords[sources] - G.coords[targets], axis=1)
+    np.testing.assert_allclose(weights, 1 / distances)
+
+
+def test_sphere_equiangular_parameters():
+    G = graphs.SphereEquiangular(5)
+    assert G.nlon == 10
+    with pytest.raises(ValueError, match="poles"):
+        graphs.SphereEquiangular(poles=3)
+    with pytest.raises(ValueError, match="ring"):
+        graphs.SphereEquiangular(2, 8, poles=2)
+    with pytest.raises(ValueError, match="vertices per ring"):
+        graphs.SphereEquiangular(4, 2)
+
+
+def test_sphere_layout():
+    G = graphs.SphereEquiangular(4, poles=1)
+    coords = G.coords
+    G.set_coordinates("sphere")
+    np.testing.assert_equal(G.coords[:, 0], G.signals["lon"])
+    np.testing.assert_equal(G.coords[:, 1], G.signals["lat"])
+    G.set_coordinates("sphere", dim=3)
+    np.testing.assert_allclose(G.coords, coords)
+    with pytest.raises(ValueError, match="2D or 3D"):
+        G.set_coordinates("sphere", dim=4)
+    with pytest.raises(ValueError, match="signals"):
+        graphs.Ring().set_coordinates("sphere")
+
+
 def test_twomoons():
     graphs.TwoMoons(moontype="standard")
     graphs.TwoMoons(moontype="synthesized")
