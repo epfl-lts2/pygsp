@@ -905,11 +905,14 @@ class Graph(FourierMixIn, DifferenceMixIn, IOMixIn, LayoutMixIn):
             return
 
         if method == "lanczos":
-            # Always start from the same vector, for the result to be reproducible.
+            # Start from a fixed vector, for the result to be reproducible. The choice
+            # hardly matters: the method converges to the same eigenvalue.
             v0 = np.random.default_rng(0).uniform(-1, 1, size=self.N)
             try:
                 # We need to cast the matrix L to a supported type.
                 # TODO: not good for memory. Cast earlier?
+                # A lower tol is more precise. With 5e-3, the estimate was sometimes
+                # smaller than the largest eigenvalue, even with the 1% added below.
                 lmax = sparse.linalg.eigsh(
                     self.L.asfptype(),
                     k=1,
