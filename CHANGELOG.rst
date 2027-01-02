@@ -29,9 +29,9 @@ Unreleased
 * Fixed ``test_laplacian`` for normalized Laplacians on graphs with disconnected
   vertices: the diagonal is now correctly expected to be 0 for isolated vertices
   instead of 1.
-* Relaxed ``test_estimate_lmax_again`` to allow 1% tolerance when comparing
-  Lanczos estimates to true eigenvalues, accounting for numerical precision
-  differences across platforms and SciPy versions.
+* ``Graph.estimate_lmax`` is more precise. The Lanczos estimate was sometimes smaller
+  than the largest eigenvalue, by up to a few percents. It is also reproducible.
+* Fixed ``Graph.estimate_lmax``, which failed for some graphs with large weights.
 * Fixed ``utils.resistance_distance``, which returned wrong distances when
   round-off hid the singularity of the Laplacian.
 * Fixed ``reduction.graph_sparsify``, and ``reduction.graph_multiresolution``
@@ -60,6 +60,8 @@ Unreleased
   communities.
 * Fixed ``Ring`` graphs with ``k = N / 2``. The edges between opposite vertices all
   went to the first vertex instead.
+* Fixed ``StochasticBlockModel`` with a probability matrix ``M``. ``repr()`` and
+  ``plot()`` raised an ``AttributeError``, and ``M`` couldn't be a list.
 * Fixed ``test_fourier_basis`` sign flip handling on the first eigenvector
   (``eigsh`` may return the constant eigenvector with a negative sign on
   some platforms), using ``np.abs()`` consistent with line 321.
@@ -71,6 +73,7 @@ Unreleased
   signals (PR #147).
 * Fixed the matplotlib warning about unused ``vmin`` and ``vmax`` when plotting
   graphs without a signal (PR #147).
+* Fixed ``Sphere``, which ignored its ``radius`` and always had a radius of 1.
 * Added ``__repr__`` doctest examples to all graph and filter classes,
   showing the output of ``repr()`` for each class (PR #79).
 * Fixed ``LearnedFromSmoothSignals`` with ``verbosity=3``, which raised a
@@ -87,6 +90,9 @@ Unreleased
   (PR #43).
 * Added an example that shows how the Fourier modes capture the structure of a
   graph, with Laplacian eigenmaps and low-rank approximations (PR #76).
+* Added ``SphereEquiangular``, a latitude-longitude grid on the sphere, the layout
+  ``set_coordinates("sphere")``, and ``utils.latlon2xyz`` and
+  ``utils.xyz2latlon`` (PR #55).
 
 0.6.0 (2025-09-11)
 ------------------

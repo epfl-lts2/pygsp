@@ -163,6 +163,7 @@ Generated graphs
     RandomRegular
     RandomRing
     Ring
+    SphereEquiangular
     Star
     StochasticBlockModel
     SwissRoll
@@ -218,6 +219,7 @@ from .path import Path  # noqa: F401
 from .randomregular import RandomRegular  # noqa: F401
 from .randomring import RandomRing  # noqa: F401
 from .ring import Ring  # noqa: F401
+from .sphereequiangular import SphereEquiangular  # noqa: F401
 from .star import Star  # noqa: F401
 from .stochasticblockmodel import StochasticBlockModel  # noqa: F401
 from .swissroll import SwissRoll  # noqa: F401
