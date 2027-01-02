@@ -695,6 +695,67 @@ def test_nngraph_identical_points(rng):
     np.testing.assert_equal(W * (1 - np.kron(np.identity(6), np.ones((9, 9)))), 0)
 
 
+@pytest.mark.parametrize("n_vertices", [100, 300])
+@pytest.mark.parametrize("dim", [2, 5, 10, 20, 50])
+def test_nngraph_auto_radius_uniform_degree(n_vertices, dim):
+    """Default radius estimation keeps average degree near k across sizes and dims."""
+    rng = np.random.default_rng(100 + dim)
+    target_k = 10
+    Xin = rng.uniform(size=(n_vertices, dim))
+    G = graphs.NNGraph(Xin, NNtype="radius", k=target_k)
+    assert G.n_edges > 0
+    assert isinstance(G.epsilon, float) and G.epsilon > 0
+    avg_degree = 2.0 * G.n_edges / G.n_vertices
+    assert 0.65 * target_k <= avg_degree <= 1.5 * target_k
+    assert f"epsilon={G.epsilon:.2f}" in repr(G)
+
+
+def test_nngraph_auto_radius_clustered():
+    """Default radius estimation adapts to clustered datasets."""
+    rng = np.random.default_rng(21)
+    centers = rng.uniform(-10.0, 10.0, size=(5, 4))
+    Xin = np.vstack([rng.normal(loc=c, scale=0.2, size=(60, 4)) for c in centers])
+    target_k = 10
+    G = graphs.NNGraph(Xin, NNtype="radius", k=target_k)
+    assert G.n_edges > 0
+    avg_degree = 2.0 * G.n_edges / G.n_vertices
+    assert 0.7 * target_k <= avg_degree <= 1.4 * target_k
+
+
+def test_nngraph_radius_callable_and_errors():
+    rng = np.random.default_rng(42)
+    Xin = rng.uniform(size=(100, 4))
+
+    # Callable receives centered and rescaled points alongside k.
+    seen = {}
+
+    def custom_radius(points, k):
+        seen["points"] = points.copy()
+        seen["k"] = k
+        return 0.5
+
+    G = graphs.NNGraph(Xin, NNtype="radius", k=8, epsilon=custom_radius)
+    assert seen["k"] == 8
+    np.testing.assert_allclose(seen["points"], G.coords)
+    assert G.epsilon == 0.5
+    assert G.n_edges > 0
+
+    # Default knn repr handles epsilon=None cleanly.
+    G_knn = graphs.NNGraph(Xin, k=8)
+    assert "epsilon=None" in repr(G_knn)
+
+    # Non-positive radii (explicit, callable, or from >k duplicate points) fail cleanly.
+    for bad_epsilon in [0, -0.1, np.nan, lambda pts, k: 0.0, lambda pts, k: -1.0]:
+        with pytest.raises(ValueError, match="The radius must be positive"):
+            graphs.NNGraph(Xin, NNtype="radius", k=8, epsilon=bad_epsilon)
+
+    # More than k copies of every point produces estimated radius 0.
+    base = rng.uniform(size=(6, 3))
+    dup = np.repeat(base, 8, axis=0)
+    with pytest.raises(ValueError, match="The radius must be positive"):
+        graphs.NNGraph(dup, NNtype="radius", k=5)
+
+
 def test_bunny():
     graphs.Bunny()
 
