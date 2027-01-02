@@ -59,6 +59,7 @@ Unreleased
   signals (PR #147).
 * Fixed the matplotlib warning about unused ``vmin`` and ``vmax`` when plotting
   graphs without a signal (PR #147).
+* Fixed ``Sphere``, which ignored its ``radius`` and always had a radius of 1.
 * Added ``__repr__`` doctest examples to all graph and filter classes,
   showing the output of ``repr()`` for each class (PR #79).
 * Fixed ``LearnedFromSmoothSignals`` with ``verbosity=3``, which raised a
