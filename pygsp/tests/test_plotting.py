@@ -186,6 +186,71 @@ class TestGraphs:
         test_size("vertex_size", G.n_vertices)
         test_size("edge_width", G.n_edges)
 
+    def test_default_alpha(self):
+        """Test that transparency is unchanged unless asked for."""
+        G = graphs.Sensor(20, seed=42)
+        _, ax = G.plot()
+        edges, vertices = ax.collections[:2]
+        np.testing.assert_allclose(edges.get_edgecolor()[:, 3], 0.5)
+        np.testing.assert_allclose(vertices.get_facecolor()[:, 3], 0.5)
+        _, ax = G.plot(edge_color=(0, 0.8, 0.8, 0.2))
+        np.testing.assert_allclose(ax.collections[0].get_edgecolor()[:, 3], 0.2)
+        G.set_coordinates("line1D")
+        _, ax = G.plot(np.arange(G.N))
+        assert ax.lines[0].get_alpha() == 0.5
+
+    def test_alpha(self):
+        """Test the transparency of vertices and edges."""
+        for G in [graphs.Sensor(20, seed=42), graphs.Torus(Nv=5)]:
+            _, ax = G.plot(vertex_alpha=0.3, edge_alpha=0.7)
+            assert ax.collections[0].get_alpha() == 0.7
+            assert ax.collections[1].get_alpha() == 0.3
+        G = graphs.Sensor(20, seed=42)
+        alpha = np.linspace(0, 1, G.N)
+        _, ax = G.plot(vertex_alpha=alpha)
+        np.testing.assert_allclose(ax.collections[1].get_facecolor()[:, 3], alpha)
+        _, ax = G.plot(vertex_color=(1, 0, 0, 0.2), vertex_alpha=None)
+        np.testing.assert_allclose(ax.collections[1].get_facecolor()[:, 3], 0.2)
+        with pytest.raises(ValueError):
+            G.plot(vertex_alpha=-0.3)
+
+    def test_edge_signal(self):
+        """Test that edge signals are shown as transparency or colors."""
+        G = graphs.Sensor(20, seed=42)
+        signal = np.linspace(-2, -1, G.n_edges)
+        _, ax = G.plot(edge_color=signal)
+        alpha = ax.collections[0].get_edgecolor()[:, 3]
+        np.testing.assert_allclose(alpha, np.linspace(0.225, 0.9, G.n_edges))
+        cmap = plt.get_cmap("jet")
+        for edge_cmap in ["jet", cmap]:
+            _, ax = G.plot(edge_color=signal, edge_cmap=edge_cmap)
+            colors = ax.collections[0].get_edgecolor()
+            np.testing.assert_allclose(colors[[0, -1]], cmap([0.0, 1.0]))
+        with pytest.raises(ValueError):
+            G.plot(edge_color=signal[:3], edge_cmap="jet")
+        with pytest.raises(ValueError):
+            G.plot(edge_color=signal, edge_cmap="unknown")
+
+    def test_cmap(self):
+        """Test the vertex colormap, and that global state is untouched."""
+        G = graphs.Sensor(20, seed=42)
+        signal = np.arange(G.N)
+        with plt.rc_context({"image.cmap": "gray"}):
+            _, ax = G.plot(signal)
+            assert ax.collections[1].get_cmap().name == "gray"
+            _, ax = G.plot(signal, cmap="jet", edge_cmap="jet")
+            assert ax.collections[1].get_cmap().name == "jet"
+            assert plt.rcParams["image.cmap"] == "gray"
+        with pytest.raises(ValueError):
+            G.plot(signal, cmap="unknown")
+
+    def test_no_colormapping_warning(self, recwarn):
+        """Test that no unused colormapping parameters are passed."""
+        G = graphs.Sensor(20, seed=42)
+        G.plot()
+        G.plot(vertex_color="r", cmap="jet")
+        assert not [w for w in recwarn if "colormapping" in str(w.message)]
+
     def test_show_close(self):
         """Test show and close functionality."""
         G = graphs.Sensor()

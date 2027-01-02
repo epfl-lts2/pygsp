@@ -9,13 +9,6 @@ and this project adheres to `Semantic Versioning <https://semver.org>`_.
 Unreleased
 ----------
 
-* ``Graph.plot()`` accepts new parameters for customizing node and edge
-  appearance: ``cmap`` for the colormap (defaults to ``viridis``),
-  ``alphan`` for node transparency, ``alphav`` for edge transparency,
-  and ``edge_weights`` for coloring edges by signal values.
-* Fixed matplotlib colormapping warnings in ``plotting.py`` when using
-  pre-set colors: ``vmin``/``vmax`` are now only passed for data arrays,
-  not color specifications (PR #147).
 * Fixed ``test_laplacian`` for normalized Laplacians on graphs with disconnected
   vertices: the diagonal is now correctly expected to be 0 for isolated vertices
   instead of 1.
@@ -47,9 +40,11 @@ Unreleased
   (``QT_OPENGL=software``, ``LIBGL_ALWAYS_SOFTWARE=1``) and disabling
   OpenGL in pyqtgraph (``pg.setConfigOption('useOpenGL', False)``).
   Re-added ``backend="pyqtgraph"`` plotting tests.
-* ``Graph.plot()`` accepts new parameters: ``cmap`` for custom colormaps,
-  ``alphan`` and ``alphav`` for node/edge transparency, and ``edge_weights``
-  for coloring edges by signal weights (PR #147).
+* ``Graph.plot()`` accepts new keyword-only parameters: ``cmap`` and ``edge_cmap``
+  to choose the colormaps of vertex and edge signals, and ``vertex_alpha`` and
+  ``edge_alpha`` to set the transparency of vertices and edges (PR #147).
+* Fixed the matplotlib warning about unused ``vmin`` and ``vmax`` when plotting
+  graphs without a signal (PR #147).
 * Added ``__repr__`` doctest examples to all graph and filter classes,
   showing the output of ``repr()`` for each class (PR #79).
 * Pin pyqtgraph to >=0.14.0 and drop Python 3.8 and 3.9 support
