@@ -9,6 +9,10 @@ and this project adheres to `Semantic Versioning <https://semver.org>`_.
 Unreleased
 ----------
 
+* ``graphs.NNGraph(NNtype='radius')`` now estimates the search radius
+  automatically by default (``epsilon`` default changed from ``0.01`` to
+  ``None``) using the median distance to the ``k``-th nearest neighbor,
+  and also accepts a callable ``epsilon(points, k)`` (#142).
 * Added plots to the graph multiresolution (Kron pyramid) tutorial.
 * Fixed ``test_laplacian`` for normalized Laplacians on graphs with disconnected
   vertices: the diagonal is now correctly expected to be 0 for isolated vertices

@@ -1,7 +1,11 @@
 import numpy as np
 
 from pygsp import utils
-from pygsp._nearest_neighbor import nearest_neighbor, sparse_distance_matrix
+from pygsp._nearest_neighbor import (
+    estimate_radius,
+    nearest_neighbor,
+    sparse_distance_matrix,
+)
 
 from ..graph import Graph  # prevent circular import in Python < 3.5
 
@@ -104,12 +108,23 @@ class NNGraph(Graph):
     rescale : bool, optional
         Rescale the data so that it lies in a l2-sphere (default is True)
     k : int, optional
-        Number of neighbors for knn (default is 10)
+        Number of neighbors for ``NNtype='knn'``, or target average degree
+        when ``NNtype='radius'`` and ``epsilon`` is estimated automatically
+        (default is 10). The target degree is approximate and isolated
+        vertices are possible.
     sigma : float, optional
         Width of the similarity kernel.
         By default, it is set to the average of the nearest neighbor distance.
-    epsilon : float, optional
-        Radius for the epsilon-neighborhood search (default is 0.01)
+    epsilon : float, callable, or None, optional
+        Radius for the epsilon-neighborhood search (default is None).
+        When ``NNtype='radius'``:
+
+        * ``None`` estimates the radius from the data as the median distance
+          to the ``k``-th nearest neighbor. The resulting average degree is
+          approximately ``k`` and isolated vertices are possible.
+        * A positive number sets the radius directly.
+        * A callable ``epsilon(points, k)`` computes the radius from the
+          (optionally centered and rescaled) points and ``k``.
     plotting : dict, optional
         Dictionary of plotting parameters. See :obj:`pygsp.plotting`.
         (default is {})
@@ -145,7 +160,7 @@ class NNGraph(Graph):
         rescale=True,
         k=10,
         sigma=None,
-        epsilon=0.01,
+        epsilon=None,
         plotting={},
         symmetrize_type="average",
         dist_type="euclidean",
@@ -190,6 +205,14 @@ class NNGraph(Graph):
             else:
                 neighbors, distances = nearest_neighbor(Xout, k=k, **params)
         elif self.NNtype == "radius":
+            if epsilon is None:
+                epsilon = estimate_radius(Xout, k, metric=dist_type, order=order)
+            elif callable(epsilon):
+                epsilon = epsilon(Xout, k)
+            if not epsilon > 0:
+                raise ValueError(f"The radius must be positive (not {epsilon}).")
+            self.epsilon = epsilon
+
             # Points at a distance of exactly epsilon are neighbors.
             radius = np.nextafter(epsilon, np.inf)
             neighbors, distances = nearest_neighbor(
@@ -221,7 +244,11 @@ class NNGraph(Graph):
             "rescale": self.rescale,
             "k": self.k,
             "sigma": f"{self.sigma:.2f}",
-            "epsilon": f"{self.epsilon:.2f}",
+            "epsilon": (
+                f"{self.epsilon:.2f}"
+                if isinstance(self.epsilon, (int, float, np.number))
+                else self.epsilon
+            ),
             "symmetrize_type": self.symmetrize_type,
             "dist_type": self.dist_type,
             "order": self.order,
