@@ -34,6 +34,8 @@ Unreleased
   changed the type of the Laplacian. ``lmax`` was ``None`` and filters failed.
 * Fixed ``NNGraph`` and ``sparse_distance_matrix()`` for identical points. Nodes
   got self-loops, and lost a neighbor instead.
+* Fixed ``NNGraph`` with ``center=False``, which modified the input points, and
+  failed if they were integers.
 * Fixed ``Community`` graphs with ``k_neigh``, which had no edges inside the
   communities.
 * Fixed ``test_fourier_basis`` sign flip handling on the first eigenvector
