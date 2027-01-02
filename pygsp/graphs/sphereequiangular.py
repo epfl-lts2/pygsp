@@ -16,7 +16,8 @@ class SphereEquiangular(Graph):
     Vertices are connected to their neighbors on the same ring and on the
     adjacent rings. Edge weights are the reciprocal of the distances between
     vertices, as proposed in :cite:`khasanova2017omnidirectional`. See
-    :cite:`driscoll1994sphere` for a sampling theorem on such grids.
+    :cite:`driscoll1994sphere` for a sampling theorem on such grids, and
+    :doc:`/background/spherical_samplings` for an introduction.
 
     Parameters
     ----------
@@ -45,6 +46,8 @@ class SphereEquiangular(Graph):
 
     See Also
     --------
+    SphereGaussLegendre : rings at the zeros of the Legendre polynomial
+    SphereIcosahedral, SphereCubed, SphereHealpix : subdivided polyhedra
     Sphere : random sampling of the sphere
     Grid2d : grid on the plane
 

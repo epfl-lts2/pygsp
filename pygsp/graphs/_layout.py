@@ -19,7 +19,7 @@ class LayoutMixIn:
             ring2D, line1D, spring, laplacian_eigenmap2D, laplacian_eigenmap3D,
             sphere. Default is 'spring'.
             The layout 'sphere' needs the signals 'lat' and 'lon' (as set by
-            :class:`SphereEquiangular`). It shows the longitude and latitude
+            the samplings of the sphere, e.g., :class:`SphereEquiangular`). It shows the longitude and latitude
             with ``dim=2`` (the default), and the sphere with ``dim=3``.
         seed : int
             Seed for the random number generator when `kind` is `'random'`,

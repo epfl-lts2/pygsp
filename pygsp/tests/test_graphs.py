@@ -22,7 +22,7 @@ try:
 except ImportError:
     GRAPH_TOOL_AVAILABLE = False
 
-from pygsp import graphs
+from pygsp import graphs, utils
 
 N = 123
 
@@ -807,6 +807,136 @@ def test_sphere_equiangular_parameters():
         graphs.SphereEquiangular(2, 8, poles=2)
     with pytest.raises(ValueError, match="vertices per ring"):
         graphs.SphereEquiangular(4, 2)
+
+
+def _check_sphere(G, n_vertices):
+    assert G.n_vertices == n_vertices
+    assert not G.is_directed()
+    assert G.is_connected()
+    assert not G.has_loops()
+    np.testing.assert_allclose(np.linalg.norm(G.coords, axis=1), 1)
+    xyz = utils.latlon2xyz(G.signals["lat"], G.signals["lon"])
+    np.testing.assert_allclose(np.stack(xyz, axis=1), G.coords, atol=1e-12)
+    # Vertices are different, and the sampling is symmetric.
+    assert len(np.unique(G.coords.round(6), axis=0)) == n_vertices
+    np.testing.assert_allclose(G.coords.mean(axis=0), 0, atol=1e-12)
+    # Gaussian kernel.
+    sources, targets, weights = G.get_edge_list()
+    distances = np.linalg.norm(G.coords[sources] - G.coords[targets], axis=1)
+    np.testing.assert_allclose(weights, np.exp(-((distances / G.scale) ** 2)))
+    return distances
+
+
+def test_sphere_gauss_legendre(caplog):
+    for nlat, nlon in [(8, None), (10, 20), (11, 20)]:
+        G = graphs.SphereGaussLegendre(nlat, nlon)
+        nlon = G.nlon
+        distances = _check_sphere(G, nlat * nlon)
+        assert G.d.min() >= 10
+        np.testing.assert_allclose(G.scale, distances.mean())
+    assert np.sum(np.abs(G.coords[:, 2]) < 1e-12) == 20  # Ring at the equator.
+
+    for nlat, n_vertices in [(10, 280), (11, 320)]:
+        G = graphs.SphereGaussLegendre(nlat, "ecmwf-octahedral")
+        _check_sphere(G, n_vertices)
+    # Latitudes of the O320 grid, from the ECMWF.
+    G = graphs.SphereGaussLegendre(640, "ecmwf-octahedral", k=4)
+    lat = np.degrees(G.signals["lat"])
+    np.testing.assert_allclose(lat[:20], 89.784877, atol=1e-6)
+    np.testing.assert_allclose(lat[210000], 0.140515, atol=1e-6)
+
+    with pytest.raises(ValueError, match="reduced grid"):
+        graphs.SphereGaussLegendre(nlon="unknown")
+
+    caplog.clear()
+    assert not graphs.SphereGaussLegendre(32).is_connected()
+    assert "disconnected" in caplog.text
+    caplog.clear()
+    assert graphs.SphereGaussLegendre(32, k=20).is_connected()
+    assert "disconnected" not in caplog.text
+
+
+def test_sphere_cubed():
+    for spacing in ["equiangular", "equidistant"]:
+        G = graphs.SphereCubed(9, spacing)
+        _check_sphere(G, 6 * 9**2)
+        assert np.sum(np.abs(G.coords[:, 2]) < 1e-12) == 4 * 9
+    # Order of the faces.
+    G = graphs.SphereCubed(1, k=4)
+    faces = [[0, 0, 1], [1, 0, 0], [0, 1, 0], [-1, 0, 0], [0, -1, 0], [0, 0, -1]]
+    np.testing.assert_allclose(G.coords, faces, atol=1e-12)
+    with pytest.raises(ValueError, match="spacing"):
+        graphs.SphereCubed(spacing="unknown")
+    with pytest.raises(ValueError, match="neighbors"):
+        graphs.SphereCubed(1)
+    with pytest.raises(ValueError, match="scale"):
+        graphs.SphereCubed(scale=0)
+
+
+@pytest.mark.parametrize("subdivisions", [1, 2, 8])
+def test_sphere_icosahedral(subdivisions):
+    m = subdivisions
+    G = graphs.SphereIcosahedral(m)
+    distances = _check_sphere(G, 10 * m**2 + 2)
+    assert G.n_edges == 30 * m**2
+    assert np.sum(G.d == 5) == 12
+    assert np.sum(G.d == 6) == G.n_vertices - 12
+    assert distances.max() < 1.3 * distances.min()
+    if m > 1:  # Coarser samplings come first.
+        coarse = graphs.SphereIcosahedral(m // 2)
+        np.testing.assert_allclose(G.coords[: coarse.n_vertices], coarse.coords)
+
+    G = graphs.SphereIcosahedral(m, dual=True)
+    distances = _check_sphere(G, 20 * m**2)
+    assert G.n_edges == 30 * m**2
+    np.testing.assert_equal(G.d, 3)
+    assert distances.max() < 1.5 * distances.min()
+    # Adjacent faces are also the nearest ones.
+    knn = graphs.SphereIcosahedral(m, dual=True, k=3)
+    np.testing.assert_allclose(G.W.toarray(), knn.W.toarray())
+
+
+def test_sphere_icosahedral_parameters():
+    assert graphs.SphereIcosahedral(4, k=8).d.min() >= 8
+    for subdivisions in [0, 3]:
+        with pytest.raises(ValueError, match="power of 2"):
+            graphs.SphereIcosahedral(subdivisions)
+
+
+def test_sphere_healpix():
+    pytest.importorskip("healpy")
+    G = graphs.SphereHealpix(4)
+    _check_sphere(G, 12 * 4**2)
+    assert G.d.min() >= 20
+    # Same sampling with another order.
+    nested = graphs.SphereHealpix(4, nest=True)
+    _check_sphere(nested, 12 * 4**2)
+    np.testing.assert_allclose(
+        np.unique(nested.coords.round(8), axis=0), np.unique(G.coords.round(8), axis=0)
+    )
+    # Subset of the pixels.
+    partial = graphs.SphereHealpix(4, indexes=range(50), k=8)
+    np.testing.assert_allclose(partial.coords, G.coords[:50])
+
+    # The weight is 0.5 at the optimal widths. They are extrapolated.
+    for k, subdivisions, width in [
+        (20, 32, 0.03185),
+        (20, 4, 0.03185 * 8),
+        (8, 64, 0.01228),
+    ]:
+        G = graphs.SphereHealpix(subdivisions, k=k)
+        np.testing.assert_allclose(np.exp(-((width / G.scale) ** 2)), 0.5)
+    with pytest.raises(ValueError, match="scale"):
+        graphs.SphereHealpix(4, k=10)
+    assert graphs.SphereHealpix(3, k=10, scale=0.3).scale == 0.3
+
+
+def test_sphere_healpix_import_error():
+    from unittest.mock import patch
+
+    with patch.dict(sys.modules, {"healpy": None}):
+        with pytest.raises(ImportError, match="healpy"):
+            graphs.SphereHealpix()
 
 
 def test_sphere_layout():
