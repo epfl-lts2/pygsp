@@ -9,6 +9,7 @@ and this project adheres to `Semantic Versioning <https://semver.org>`_.
 Unreleased
 ----------
 
+* Added plots to the graph multiresolution (Kron pyramid) tutorial.
 * Fixed ``test_laplacian`` for normalized Laplacians on graphs with disconnected
   vertices: the diagonal is now correctly expected to be 0 for isolated vertices
   instead of 1.
