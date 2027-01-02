@@ -613,6 +613,18 @@ def test_nngraph(n_vertices=30):
             graphs.NNGraph(Xin, use_flann=True, NNtype="knn", dist_type=dist_type)
 
 
+@pytest.mark.parametrize("center", [True, False])
+@pytest.mark.parametrize("rescale", [True, False])
+def test_nngraph_input_unchanged(rng, center, rescale):
+    points = rng.integers(100, size=(30, 3))
+    expected = graphs.NNGraph(points.astype(float), center=center, rescale=rescale)
+    for dtype in [int, float]:
+        features = points.astype(dtype)
+        graph = graphs.NNGraph(features, center=center, rescale=rescale)
+        np.testing.assert_equal(features, points)
+        np.testing.assert_allclose(graph.W.toarray(), expected.W.toarray())
+
+
 def test_nngraph_identical_points(rng):
     points = rng.uniform(size=(6, 3))
     params = dict(sigma=1, center=False, rescale=False)
