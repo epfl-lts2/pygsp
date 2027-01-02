@@ -2,10 +2,10 @@ import numpy as np
 
 from pygsp import utils
 
-from .nngraph import NNGraph  # prevent circular import in Python < 3.5
+from .nearestneighbors import NearestNeighbors
 
 
-class TwoMoons(NNGraph):
+class TwoMoons(NearestNeighbors):
     r"""Two Moons (NN-graph).
 
     Parameters
@@ -16,7 +16,8 @@ class TwoMoons(NNGraph):
         'standard' : Create a two_moons graph from a based graph.
         'synthesized' : Create a synthesized two_moon
     sigmag : float
-        Variance of the distance kernel (default = 0.05)
+        Variance of the distance kernel, i.e., the square of the scale of
+        :class:`NearestNeighbors` (default = 0.05)
     dim : int
         The dimensionality of the points (default = 2).
         Only valid for moontype == 'standard'.
@@ -24,14 +25,18 @@ class TwoMoons(NNGraph):
         Number of vertices (default = 2000)
         Only valid for moontype == 'synthesized'.
     sigmad : float
-        Variance of the data (do not set it too high or you won't see anything)
-        (default = 0.05)
+        Standard deviation of the data (do not set it too high or you won't see
+        anything) (default = 0.07)
         Only valid for moontype == 'synthesized'.
     distance : float
         Distance between the two moons (default = 0.5)
         Only valid for moontype == 'synthesized'.
     seed : int
         Seed for the random number generator (for reproducible graphs).
+    k : int
+        Number of neighbors (default = 5).
+    kwargs : dict
+        Parameters passed to :class:`NearestNeighbors`.
 
     Examples
     --------
@@ -71,6 +76,7 @@ class TwoMoons(NNGraph):
         sigmad=0.07,
         distance=0.5,
         seed=None,
+        k=5,
         **kwargs,
     ):
         self.moontype = moontype
@@ -104,9 +110,9 @@ class TwoMoons(NNGraph):
         }
 
         super().__init__(
-            Xin=Xin,
-            sigma=sigmag,
-            k=5,
+            Xin,
+            scale=np.sqrt(sigmag),
+            k=k,
             center=False,
             rescale=False,
             plotting=plotting,

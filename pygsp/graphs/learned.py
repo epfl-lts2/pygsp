@@ -534,7 +534,7 @@ class LearnedFromSmoothSignals(Graph):
     >>> k = 6 # Average number of neighboors
     >>> # A1) Create a graph 
     >>> coords = np.random.RandomState(0).uniform(size=(n, 2))
-    >>> G = pg.graphs.NNGraph(coords, k=10)
+    >>> G = pg.graphs.NearestNeighbors(coords, k=10)
     >>> 
     >>> # A2) Create a lowpass filter
     >>> G.estimate_lmax()

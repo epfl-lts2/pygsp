@@ -1,9 +1,9 @@
 import numpy as np
 
-from .nngraph import NNGraph  # prevent circular import in Python < 3.5
+from .nearestneighbors import NearestNeighbors
 
 
-class Sphere(NNGraph):
+class Sphere(NearestNeighbors):
     r"""Spherical-shaped graph (NN-graph).
 
     Parameters
@@ -35,7 +35,6 @@ class Sphere(NNGraph):
     def __init__(
         self, radius=1, nb_pts=300, nb_dim=3, sampling="random", seed=None, **kwargs
     ):
-        self.radius = radius
         self.nb_pts = nb_pts
         self.nb_dim = nb_dim
         self.sampling = sampling
@@ -56,8 +55,9 @@ class Sphere(NNGraph):
         }
 
         super().__init__(
-            Xin=pts, k=10, center=False, rescale=False, plotting=plotting, **kwargs
+            pts, k=10, center=False, rescale=False, plotting=plotting, **kwargs
         )
+        self.radius = radius  # Of the sphere, not of the search.
 
     def _get_extra_repr(self):
         attrs = {
@@ -67,5 +67,4 @@ class Sphere(NNGraph):
             "sampling": self.sampling,
             "seed": self.seed,
         }
-        attrs.update(super()._get_extra_repr())
-        return attrs
+        return {**super()._get_extra_repr(), **attrs}

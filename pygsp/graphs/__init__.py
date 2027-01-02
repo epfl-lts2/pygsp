@@ -174,6 +174,7 @@ Nearest-neighbors graphs constructed from point clouds
 
 .. autosummary::
 
+    NearestNeighbors
     NNGraph
     Bunny
     Cube
@@ -209,6 +210,7 @@ from .nngraphs.bunny import Bunny  # noqa: F401
 from .nngraphs.cube import Cube  # noqa: F401
 from .nngraphs.grid2dimgpatches import Grid2dImgPatches  # noqa: F401
 from .nngraphs.imgpatches import ImgPatches  # noqa: F401
+from .nngraphs.nearestneighbors import NearestNeighbors  # noqa: F401
 from .nngraphs.nngraph import NNGraph  # noqa: F401
 from .nngraphs.sensor import Sensor  # noqa: F401
 from .nngraphs.sphere import Sphere  # noqa: F401

@@ -149,9 +149,12 @@ def _nmslib(features, metric, order, kind, k, _, params):
     return neighbors, distances
 
 
-def estimate_radius(features, k=10, metric='euclidean', order=2):
-    """Median distance to the k-th nearest neighbor."""
-    _, distances = nearest_neighbor(features, metric=metric, order=order, k=k)
+def estimate_radius(features, k=10, **kwargs):
+    """Median distance to the k-th nearest neighbor.
+
+    Other parameters are passed to nearest_neighbor.
+    """
+    _, distances = nearest_neighbor(features, k=k, **kwargs)
     return float(np.median(distances[:, -1]))
 
 

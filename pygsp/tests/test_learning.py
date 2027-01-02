@@ -64,7 +64,7 @@ def test_regression_tikhonov_constrained():
 
 def test_regression_tikhonov_relaxed(tau=3.5):
     """Solve a relaxed regression problem."""
-    G = graphs.Sensor(100)
+    G = graphs.Sensor(100, seed=42)
     G.estimate_lmax()
 
     # Create a smooth signal.

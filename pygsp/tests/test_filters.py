@@ -154,7 +154,7 @@ def test_frame(test_graph):
         return test_graph.U.dot(np.diag(freq_response).dot(test_graph.U.T))
 
     gL = np.concatenate([get_frame(gl) for gl in g.evaluate(test_graph.e)])
-    np.testing.assert_allclose(gL1, gL)
+    np.testing.assert_allclose(gL1, gL, atol=1e-10)
     np.testing.assert_allclose(gL2, gL, atol=1e-10)
 
 

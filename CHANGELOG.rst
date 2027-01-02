@@ -9,6 +9,18 @@ and this project adheres to `Semantic Versioning <https://semver.org>`_.
 Unreleased
 ----------
 
+* Added ``graphs.NearestNeighbors``, which replaces ``NNGraph``. ``k`` and ``radius``
+  can be combined, and ``metric`` can be the order of a Minkowski distance.
+  With ``radius='estimate'``, the radius is estimated to get about ``k`` neighbors.
+* **The weights of nearest-neighbor graphs have changed**: they are
+  ``exp(-(d / scale)**2)`` instead of ``exp(-d**2 / sigma)``, and don't depend on the
+  unit of the points anymore. It affects ``Bunny``, ``Cube``, ``ImgPatches``,
+  ``Grid2dImgPatches``, ``Sensor``, and ``Sphere``, whose keyword arguments are now
+  those of ``NearestNeighbors``. ``TwoMoons`` has the same weights as before.
+* Deprecated ``NNGraph``. Its weights are the same as before, but it ignores
+  ``use_flann``. pyflann and scikit-learn aren't used anymore.
+* The patches of ``ImgPatches`` are in ``patches`` instead of ``Xin``.
+* ``TwoMoons`` has a parameter ``k``.
 * ``graphs.NNGraph(NNtype='radius')`` now estimates the search radius
   automatically by default (``epsilon`` default changed from ``0.01`` to
   ``None``) using the median distance to the ``k``-th nearest neighbor,

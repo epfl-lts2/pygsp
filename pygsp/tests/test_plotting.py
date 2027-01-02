@@ -70,7 +70,7 @@ class TestGraphs:
             Graph = getattr(graphs, classname)
 
             # Classes who require parameters.
-            if classname == "NNGraph":
+            if classname in ["NearestNeighbors", "NNGraph"]:
                 Xin = np.arange(90).reshape(30, 3)
                 Gs.append(Graph(Xin))
             elif classname == "Grid2dImgPatches":
