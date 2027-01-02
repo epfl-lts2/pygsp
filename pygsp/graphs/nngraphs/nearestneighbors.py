@@ -4,7 +4,11 @@ import numpy as np
 from scipy import sparse
 
 from pygsp import utils
-from pygsp._nearest_neighbor import nearest_neighbor, sparse_distance_matrix
+from pygsp._nearest_neighbor import (
+    estimate_radius,
+    nearest_neighbor,
+    sparse_distance_matrix,
+)
 
 from ..graph import Graph  # prevent circular import in Python < 3.5
 
@@ -25,12 +29,18 @@ class NearestNeighbors(Graph):
     k : int, optional
         Maximum number of neighbors. Every point is connected to its `k`
         nearest neighbors. Default is 10 if `radius` is not given, and no limit
-        otherwise.
-    radius : float, optional
+        otherwise. If `radius` is estimated, it is the target for the average
+        number of neighbors instead, and the default is 10.
+    radius : float, 'estimate', or callable, optional
         Maximum distance between neighbors. Every point is connected to all the
         points which are not further away. By default, there is no limit.
         If both `k` and `radius` are given, a point is connected to its `k`
         nearest neighbors, except those which are further away than `radius`.
+        With 'estimate', the radius is the median distance to the `k`-th nearest
+        neighbor. The average number of neighbors is then close to `k`, but some
+        points may have none.
+        A function ``radius(features, k)`` can be given to estimate it in another
+        way. It gets the centered and rescaled points.
     metric : string or float, optional
         Distance between points: 'euclidean' (the default), 'manhattan' (or
         'cityblock'), 'max_dist' (or 'chebyshev'). A number is the order of a
@@ -68,6 +78,10 @@ class NearestNeighbors(Graph):
 
     >>> G = graphs.NearestNeighbors(X, k=5, radius=0.3, rescale=False)
 
+    All the neighbors within a radius, which is set to get about 5 of them.
+
+    >>> G = graphs.NearestNeighbors(X, k=5, radius='estimate')
+
     """
 
     def __init__(
@@ -87,16 +101,17 @@ class NearestNeighbors(Graph):
         features = np.asanyarray(features)
         N, d = features.shape
 
-        if k is None and radius is None:
+        if isinstance(radius, str):
+            if radius != "estimate":
+                raise ValueError(f"Unknown radius '{radius}'.")
+            radius = estimate_radius
+        if k is None and (radius is None or callable(radius)):
             k = 10
         if k is not None and not 1 <= k < N:
             raise ValueError(
                 f"The number of neighbors (k={k}) must be at least 1, and smaller "
                 f"than the number of nodes ({N})."
             )
-        if radius is not None and not radius > 0:
-            raise ValueError(f"The radius must be positive (not {radius}).")
-
         if center:
             features = features - np.mean(features, axis=0)
 
@@ -111,6 +126,13 @@ class NearestNeighbors(Graph):
         elif metric in ["cityblock", "chebyshev"]:
             names = {"cityblock": "manhattan", "chebyshev": "max_dist"}
             params.update(metric=names[metric])
+
+        if radius is estimate_radius:
+            radius, k = estimate_radius(features, k, **params), None
+        elif callable(radius):
+            radius, k = radius(features, k), None
+        if radius is not None and not radius > 0:
+            raise ValueError(f"The radius must be positive (not {radius}).")
 
         if k is not None:
             neighbors, distances = nearest_neighbor(features, k=k, **params)

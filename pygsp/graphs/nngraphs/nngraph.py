@@ -17,7 +17,7 @@ class NNGraph(NearestNeighbors):
 
     * ``Xin`` by ``features``,
     * ``NNtype='knn'`` by ``k``, and ``NNtype='radius'`` by ``radius``,
-    * ``epsilon`` by ``radius``,
+    * ``epsilon`` by ``radius``, and ``epsilon=None`` by ``radius='estimate'``,
     * ``dist_type`` and ``order`` by ``metric``,
     * ``use_flann`` by ``backend``. It is ignored: the search is always exact.
 
@@ -32,7 +32,7 @@ class NNGraph(NearestNeighbors):
         rescale=True,
         k=10,
         sigma=None,
-        epsilon=0.01,
+        epsilon=None,
         plotting={},
         symmetrize_type="average",
         dist_type="euclidean",
@@ -48,10 +48,16 @@ class NNGraph(NearestNeighbors):
         if NNtype not in ["knn", "radius"]:
             raise ValueError(f"Unknown NNtype {NNtype}")
 
+        radius = None
+        if NNtype == "radius":
+            radius = "estimate" if epsilon is None else epsilon
+            if epsilon is not None and not callable(epsilon):
+                k = None  # It was ignored.
+
         super().__init__(
             Xin,
-            k=k if NNtype == "knn" else None,
-            radius=epsilon if NNtype == "radius" else None,
+            k=k,
+            radius=radius,
             metric=order if dist_type == "minkowski" else dist_type,
             scale=None if sigma is None else np.sqrt(sigma),
             center=center,
@@ -65,7 +71,7 @@ class NNGraph(NearestNeighbors):
         self.NNtype = NNtype
         self.use_flann = use_flann
         self.sigma = self.scale**2 if sigma is None else sigma
-        self.epsilon = epsilon
+        self.epsilon = epsilon if NNtype == "knn" else self.radius
         self.dist_type = dist_type
         self.order = order
 

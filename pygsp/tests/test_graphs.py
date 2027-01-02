@@ -735,6 +735,81 @@ def test_nngraph_deprecated(rng, NNtype, sigma, dist_type, order):
     np.testing.assert_allclose(graph.W.toarray(), (expected + expected.T) / 2)
 
 
+@pytest.mark.parametrize("n_vertices", [100, 300])
+@pytest.mark.parametrize("dim", [2, 5, 10, 20, 50])
+def test_nearest_neighbors_estimate_radius(n_vertices, dim):
+    """The average degree is near k across sizes and dimensions."""
+    rng = np.random.default_rng(100 + dim)
+    points = rng.uniform(size=(n_vertices, dim))
+    graph = graphs.NearestNeighbors(points, radius="estimate")
+    assert 6.5 <= 2 * graph.n_edges / graph.n_vertices <= 15
+
+    # It is a radius graph: k is not a limit.
+    assert graph.k is None
+    expected = graphs.NearestNeighbors(points, radius=graph.radius)
+    np.testing.assert_allclose(graph.W.toarray(), expected.W.toarray())
+
+
+def test_nearest_neighbors_estimate_radius_clustered():
+    """The estimated radius adapts to clustered datasets."""
+    rng = np.random.default_rng(21)
+    centers = rng.uniform(-10.0, 10.0, size=(5, 4))
+    points = np.vstack([rng.normal(loc=c, scale=0.2, size=(60, 4)) for c in centers])
+    graph = graphs.NearestNeighbors(points, k=10, radius="estimate")
+    assert 7 <= 2 * graph.n_edges / graph.n_vertices <= 14
+
+
+@pytest.mark.parametrize("backend", ["scipy-kdtree", "scipy-pdist"])
+@pytest.mark.parametrize("metric, order", [("cityblock", 1), (3, 3)])
+def test_nearest_neighbors_estimate_radius_metric(rng, metric, order, backend):
+    points = rng.uniform(size=(40, 3))
+    params = dict(metric=metric, backend=backend, center=False, rescale=False)
+    graph = graphs.NearestNeighbors(points, k=4, radius="estimate", **params)
+    distances = np.sort(_distances(points, order), axis=1)
+    np.testing.assert_allclose(graph.radius, np.median(distances[:, 3]))
+
+
+def test_nearest_neighbors_custom_radius(rng):
+    points = rng.uniform(size=(100, 4))
+    seen = []
+
+    def custom_radius(features, k):
+        seen.append((features.copy(), k))
+        return 0.5
+
+    graph = graphs.NearestNeighbors(points, k=8, radius=custom_radius)
+    ((features, k),) = seen
+    np.testing.assert_allclose(features, graph.coords)  # Centered and rescaled.
+    assert k == 8
+    assert graph.radius == 0.5
+    expected = graphs.NearestNeighbors(points, radius=0.5)
+    np.testing.assert_allclose(graph.W.toarray(), expected.W.toarray())
+
+
+def test_nearest_neighbors_invalid_radius(rng):
+    points = rng.uniform(size=(100, 4))
+    for radius in [0, -0.1, np.nan, lambda features, k: 0.0]:
+        with pytest.raises(ValueError, match="The radius must be positive"):
+            graphs.NearestNeighbors(points, radius=radius)
+    with pytest.raises(ValueError, match="Unknown radius"):
+        graphs.NearestNeighbors(points, radius="unknown")
+    # With more than k copies of every point, the estimated radius is 0.
+    points = np.repeat(points[:6], 8, axis=0)
+    with pytest.raises(ValueError, match="The radius must be positive"):
+        graphs.NearestNeighbors(points, k=5, radius="estimate")
+
+
+@pytest.mark.parametrize("epsilon", [None, lambda points, k: k / 20])
+def test_nngraph_deprecated_radius(rng, epsilon):
+    points = rng.uniform(size=(50, 3))
+    with pytest.warns(DeprecationWarning):
+        graph = graphs.NNGraph(points, NNtype="radius", k=8, epsilon=epsilon)
+    radius = "estimate" if epsilon is None else epsilon
+    expected = graphs.NearestNeighbors(points, k=8, radius=radius)
+    assert graph.epsilon == expected.radius
+    assert graph.n_edges == expected.n_edges
+
+
 def test_bunny():
     graphs.Bunny()
 

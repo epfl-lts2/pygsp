@@ -148,6 +148,16 @@ def _nmslib(features, metric, order, kind, k, _, params):
     neighbors = np.concatenate(neighbors).reshape(n_vertices, k+1)
     return neighbors, distances
 
+
+def estimate_radius(features, k=10, **kwargs):
+    """Median distance to the k-th nearest neighbor.
+
+    Other parameters are passed to nearest_neighbor.
+    """
+    _, distances = nearest_neighbor(features, k=k, **kwargs)
+    return float(np.median(distances[:, -1]))
+
+
 def nearest_neighbor(features, metric='euclidean', order=2, kind='knn', k=10, radius=None, backend='scipy-ckdtree', **kwargs):
     '''Find nearest neighboors.
     Inputs:

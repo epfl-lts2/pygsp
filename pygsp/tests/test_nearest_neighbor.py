@@ -9,6 +9,7 @@ from scipy import sparse
 
 from pygsp._nearest_neighbor import (
     distances_from_edge_mask,
+    estimate_radius,
     nearest_neighbor,
     sparse_distance_matrix,
 )
@@ -420,3 +421,72 @@ class TestRadiusSearchOptimization:
         _, dists = nearest_neighbor(data, kind='radius', radius=0.3,
                                     backend=backend, eps=0.5)
         assert max(d.max() for d in dists) < 0.3
+
+
+class TestEstimateRadius:
+    """Test k-NN median radius estimation."""
+
+    @pytest.mark.parametrize('n_samples', [100, 300])
+    @pytest.mark.parametrize('dim', [1, 2, 5, 10, 20, 50])
+    def test_uniform_average_degree(self, n_samples, dim):
+        rng = np.random.default_rng(42 + dim)
+        target_k = 10
+        X = rng.uniform(size=(n_samples, dim))
+        radius = estimate_radius(X, k=target_k)
+        assert np.isfinite(radius) and radius > 0
+        neighbors, _ = nearest_neighbor(
+            X, kind='radius', radius=radius, backend='scipy-pdist'
+        )
+        avg_degree = float(np.mean([len(n) - 1 for n in neighbors]))
+        assert 0.65 * target_k <= avg_degree <= 1.5 * target_k
+
+    def test_clustered_data(self):
+        rng = np.random.default_rng(21)
+        centers = rng.uniform(-10.0, 10.0, size=(5, 4))
+        X = np.vstack([
+            rng.normal(loc=c, scale=0.2, size=(60, 4)) for c in centers
+        ])
+        target_k = 10
+        radius = estimate_radius(X, k=target_k)
+        neighbors, _ = nearest_neighbor(
+            X, kind='radius', radius=radius, backend='scipy-ckdtree'
+        )
+        avg_degree = float(np.mean([len(n) - 1 for n in neighbors]))
+        assert 0.7 * target_k <= avg_degree <= 1.4 * target_k
+
+    @pytest.mark.parametrize(
+        'metric,order',
+        [
+            ('euclidean', 2),
+            ('manhattan', 1),
+            ('minkowski', 3),
+            ('max_dist', np.inf),
+        ],
+    )
+    def test_metrics(self, metric, order):
+        rng = np.random.default_rng(99)
+        X = rng.uniform(size=(200, 5))
+        target_k = 10
+        radius = estimate_radius(X, k=target_k, metric=metric, order=order)
+        neighbors, _ = nearest_neighbor(
+            X,
+            metric=metric,
+            order=order,
+            kind='radius',
+            radius=radius,
+            backend='scipy-pdist',
+        )
+        avg_degree = float(np.mean([len(n) - 1 for n in neighbors]))
+        assert 0.65 * target_k <= avg_degree <= 1.5 * target_k
+
+    def test_scale_and_translation_invariance(self):
+        rng = np.random.default_rng(5)
+        X = rng.uniform(size=(150, 6))
+        r_base = estimate_radius(X, k=10)
+        r_scaled = estimate_radius(7.5 * X + 123.0, k=10)
+        np.testing.assert_allclose(r_scaled, 7.5 * r_base, rtol=1e-12)
+
+    def test_duplicate_points_zero_radius(self):
+        points = np.random.default_rng(0).uniform(size=(6, 3))
+        X = np.repeat(points, 8, axis=0)
+        assert estimate_radius(X, k=5) == 0.0

@@ -11,6 +11,7 @@ Unreleased
 
 * Added ``graphs.NearestNeighbors``, which replaces ``NNGraph``. ``k`` and ``radius``
   can be combined, and ``metric`` can be the order of a Minkowski distance.
+  With ``radius='estimate'``, the radius is estimated to get about ``k`` neighbors.
 * **The weights of nearest-neighbor graphs have changed**: they are
   ``exp(-(d / scale)**2)`` instead of ``exp(-d**2 / sigma)``, and don't depend on the
   unit of the points anymore. It affects ``Bunny``, ``Cube``, ``ImgPatches``,
@@ -20,6 +21,10 @@ Unreleased
   ``use_flann``. pyflann and scikit-learn aren't used anymore.
 * The patches of ``ImgPatches`` are in ``patches`` instead of ``Xin``.
 * ``TwoMoons`` has a parameter ``k``.
+* ``graphs.NNGraph(NNtype='radius')`` now estimates the search radius
+  automatically by default (``epsilon`` default changed from ``0.01`` to
+  ``None``) using the median distance to the ``k``-th nearest neighbor,
+  and also accepts a callable ``epsilon(points, k)`` (#142).
 * Added plots to the graph multiresolution (Kron pyramid) tutorial.
 * Fixed ``test_laplacian`` for normalized Laplacians on graphs with disconnected
   vertices: the diagonal is now correctly expected to be 0 for isolated vertices
@@ -80,6 +85,8 @@ Unreleased
   (scipy-pdist, scipy-kdtree, scipy-ckdtree, flann, nmslib), plus
   ``sparse_distance_matrix()`` and ``distances_from_edge_mask()`` helpers
   (PR #43).
+* Added an example that shows how the Fourier modes capture the structure of a
+  graph, with Laplacian eigenmaps and low-rank approximations (PR #76).
 
 0.6.0 (2025-09-11)
 ------------------
