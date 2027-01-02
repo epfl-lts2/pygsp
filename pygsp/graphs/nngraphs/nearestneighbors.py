@@ -12,6 +12,8 @@ from pygsp._nearest_neighbor import (
 
 from ..graph import Graph  # prevent circular import in Python < 3.5
 
+_logger = utils.build_logger(__name__)
+
 
 class NearestNeighbors(Graph):
     r"""Nearest-neighbor graph from given point cloud.
@@ -48,7 +50,8 @@ class NearestNeighbors(Graph):
     scale : float, optional
         Scale of the distances in the similarity kernel, in the same unit as
         the distances. By default, it is set to the average distance between
-        neighbors.
+        neighbors. Points that are much further away (about 27 times) are not
+        connected, because the weights are rounded to 0. A warning is logged.
     center : bool, optional
         Center the data so that it has zero mean (default is True)
     rescale : bool, optional
@@ -159,6 +162,12 @@ class NearestNeighbors(Graph):
             raise ValueError(f"The scale must be positive (not {scale}).")
 
         W.data = np.exp(-((W.data / scale) ** 2))
+        n_zeros = np.count_nonzero(W.data == 0)
+        if n_zeros > 0:
+            _logger.warning(
+                f"{n_zeros} neighbors are too far to be connected: their weight is "
+                "0. Consider increasing the scale."
+            )
 
         # Enforce symmetry. Note that checking symmetry with
         # np.abs(W - W.T).sum() is as costly as the symmetrization itself.

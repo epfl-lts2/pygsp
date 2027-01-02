@@ -732,6 +732,19 @@ def test_nearest_neighbors_identical_points(rng):
     np.testing.assert_equal(W * (1 - np.kron(np.identity(6), np.ones((9, 9)))), 0)
 
 
+def test_nearest_neighbors_outlier(rng, caplog):
+    # The weights of a point that is too far are rounded to 0.
+    points = rng.uniform(size=(40, 2))
+    graphs.NearestNeighbors(points, k=4)
+    assert "too far" not in caplog.text
+    points[0] = 1000
+    graph = graphs.NearestNeighbors(points, k=4, scale=1, rescale=False)
+    assert graph.d[0] == 0
+    assert "4 neighbors are too far" in caplog.text
+    graph = graphs.NearestNeighbors(points, k=4, scale=1000, rescale=False)
+    assert graph.d[0] == 4
+
+
 @pytest.mark.parametrize("sigma", [None, 0.1])
 @pytest.mark.parametrize("NNtype", ["knn", "radius"])
 @pytest.mark.parametrize("dist_type, order", [("manhattan", 1), ("minkowski", 3)])
