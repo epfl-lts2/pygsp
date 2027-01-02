@@ -69,6 +69,8 @@ Unreleased
   (scipy-pdist, scipy-kdtree, scipy-ckdtree, flann, nmslib), plus
   ``sparse_distance_matrix()`` and ``distances_from_edge_mask()`` helpers
   (PR #43).
+* Added an example that shows how the Fourier modes capture the structure of a
+  graph, with Laplacian eigenmaps and low-rank approximations (PR #76).
 
 0.6.0 (2025-09-11)
 ------------------
