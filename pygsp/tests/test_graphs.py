@@ -545,6 +545,10 @@ def test_set_coordinates(rng):
         G.set_coordinates("community2D")
     G = graphs.Community()
     G.set_coordinates("community2D")
+    # The sizes of the communities are computed if they are missing.
+    expected = G.info.pop("comm_sizes")
+    G.set_coordinates("community2D")
+    np.testing.assert_equal(G.info["comm_sizes"], expected)
     with pytest.raises(ValueError):
         G.set_coordinates("invalid")
 
