@@ -293,6 +293,27 @@ def test_estimate_lmax():
     check_lmax(graph, lmax=2)
 
 
+@pytest.mark.parametrize("lap_type", ["combinatorial", "normalized"])
+def test_estimate_lmax_lanczos(lap_type):
+    # The spectrum is in [0, lmax], and the estimate is reproducible.
+    for seed in range(20):
+        graph = graphs.Sensor(50, seed=seed, lap_type=lap_type)
+        graph.estimate_lmax("lanczos")
+        estimate = graph.lmax
+        graph.compute_fourier_basis()
+        assert graph.lmax <= estimate <= 1.011 * graph.lmax
+        graph.estimate_lmax("lanczos")
+        assert graph.lmax == estimate
+
+
+@pytest.mark.parametrize("weight", [1e-3, 1, 1e6])
+def test_estimate_lmax_exact_bound(weight):
+    # The upper bound is the largest eigenvalue, up to round-off errors.
+    graph = graphs.Graph(graphs.FullConnected(40).W * weight)
+    graph.estimate_lmax("lanczos")
+    np.testing.assert_allclose(graph.lmax, 1.01 * 40 * weight)
+
+
 @pytest.mark.parametrize("method", ["lanczos", "bounds"])
 def test_estimate_lmax_again(method):
     graph = graphs.Sensor(30, seed=1)
@@ -307,8 +328,7 @@ def test_estimate_lmax_again(method):
     for lap_type in ["combinatorial", "normalized", "combinatorial"]:
         graph.compute_laplacian(lap_type)
         graph.estimate_lmax(method)
-        # Allow 1% tolerance for Lanczos due to numerical precision across platforms
-        assert expected[lap_type] * 0.99 <= graph.lmax <= 2 * expected[lap_type]
+        assert expected[lap_type] <= graph.lmax <= 2 * expected[lap_type]
 
     # A method that failed was not used.
     for _ in range(2):
