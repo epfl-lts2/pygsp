@@ -40,9 +40,8 @@ Unreleased
   (``QT_OPENGL=software``, ``LIBGL_ALWAYS_SOFTWARE=1``) and disabling
   OpenGL in pyqtgraph (``pg.setConfigOption('useOpenGL', False)``).
   Re-added ``backend="pyqtgraph"`` plotting tests.
-* ``Graph.plot()`` accepts new keyword-only parameters: ``cmap`` and ``edge_cmap``
-  to choose the colormaps of vertex and edge signals, and ``vertex_alpha`` and
-  ``edge_alpha`` to set the transparency of vertices and edges (PR #147).
+* ``Graph.plot()`` accepts a ``cmap`` parameter to choose the colormap of vertex
+  signals (PR #147).
 * Fixed the matplotlib warning about unused ``vmin`` and ``vmax`` when plotting
   graphs without a signal (PR #147).
 * Added ``__repr__`` doctest examples to all graph and filter classes,

@@ -329,17 +329,6 @@ def _plt_plot_filter(filters, n, eigenvalues, sum, labels, ax, **kwargs):
     ax.set_ylabel(r"filter response $g(\lambda)$")
 
 
-def _is_color(color):
-    """Whether color is a matplotlib color (or a list of) rather than data."""
-    mpl, _, _ = _import_plt()
-    if mpl.colors.is_color_like(color):
-        return True  # single color
-    try:
-        return all(map(mpl.colors.is_color_like, color))  # color list
-    except TypeError:
-        return False  # e.g., color is an int
-
-
 def _plot_graph(
     G,
     vertex_color,
@@ -355,9 +344,6 @@ def _plot_graph(
     title,
     backend,
     cmap,
-    edge_cmap,
-    vertex_alpha,
-    edge_alpha,
 ):
     r"""Plot a graph with signals as color or vertex size.
 
@@ -386,7 +372,7 @@ def _plot_graph(
     edge_color : array_like or color
         Signal to plot as edge color (length is the number of edges).
         Edge color is given by `graph.plotting['edge_color']` and transparency
-        ranges from 0.2 to 0.9, unless `edge_cmap` is set.
+        ranges from 0.2 to 0.9.
         If None, edge color is set to `graph.plotting['edge_color']`.
         Alternatively, a color can be set in any format accepted by matplotlib.
         Each edge color can by specified by an RGB(A) array of dimension
@@ -423,24 +409,6 @@ def _plot_graph(
         Defaults to matplotlib's ``rcParams['image.cmap']``.
         Not used for graphs with 1D coordinates.
         Only available with the matplotlib backend.
-    edge_cmap : str or :class:`matplotlib.colors.Colormap`
-        Colormap used when `edge_color` is a signal. The colormap spans the
-        minimum to the maximum of the signal.
-        If None, the signal is shown as transparency (see `edge_color`).
-        Only available with the matplotlib backend.
-    vertex_alpha : float, array_like, or None
-        Transparency of the vertices, from 0 (transparent) to 1 (opaque).
-        An array sets the transparency of each vertex (2D and 3D only).
-        It replaces the transparency of `vertex_color`. If None, the
-        transparency of `vertex_color` is kept.
-        Only available with the matplotlib backend.
-    edge_alpha : float, array_like, or None
-        Transparency of the edges, from 0 (transparent) to 1 (opaque).
-        An array sets the transparency of each edge.
-        It replaces the transparency of `edge_color`, including the one that
-        shows a signal when `edge_cmap` is None. If None (the default), the
-        transparency of `edge_color` is kept.
-        Only available with the matplotlib backend.
 
     Returns
     -------
@@ -469,9 +437,7 @@ def _plot_graph(
     ...                      vertex_color='black')
     >>> fig, ax = graph.plot(vertex_size=graph.dw, indices=True,
     ...                      highlight=[17, 3, 16], edges=False)
-    >>> fig, ax = graph.plot(graph.U[:, 1], cmap='coolwarm', vertex_alpha=1,
-    ...                      edge_color=weights, edge_cmap='viridis',
-    ...                      edge_alpha=0.8)
+    >>> fig, ax = graph.plot(graph.U[:, 1], cmap='coolwarm')
 
     """
     if not hasattr(G, "coords") or G.coords is None:
@@ -511,16 +477,28 @@ def _plot_graph(
             return (1.0 - intercept) * (x - x.min()) / ptp + intercept
 
     def is_color(color):
-        # No support for pyqtgraph (yet).
-        return backend == "matplotlib" and _is_color(color)
+        if backend == "matplotlib":
+            mpl, _, _ = _import_plt()
+            if mpl.colors.is_color_like(color):
+                return True  # single color
+            try:
+                return all(map(mpl.colors.is_color_like, color))  # color list
+            except TypeError:
+                return False  # e.g., color is an int
 
+        else:
+            return False  # No support for pyqtgraph (yet).
+
+    # Without a signal, matplotlib warns if given colormapping parameters.
     if vertex_color is None:
-        limits = [0, 0]
+        limits = [None, None]
+        cmap = None
         colorbar = False
         if backend == "matplotlib":
             vertex_color = (G.plotting["vertex_color"],)
     elif is_color(vertex_color):
-        limits = [0, 0]
+        limits = [None, None]
+        cmap = None
         colorbar = False
     else:
         vertex_color = np.asanyarray(vertex_color).squeeze()
@@ -543,16 +521,12 @@ def _plot_graph(
     elif not is_color(edge_color):
         edge_color = np.asanyarray(edge_color).squeeze()
         check_shape(edge_color, "Edge color", G.n_edges)
-        if edge_cmap is not None and backend == "matplotlib":
-            mpl, plt, _ = _import_plt()
-            edge_color = plt.get_cmap(edge_cmap)(mpl.colors.Normalize()(edge_color))
-        else:
-            edge_color = 0.9 * normalize(edge_color)
-            edge_color = [
-                np.tile(G.plotting["edge_color"][:3], [len(edge_color), 1]),
-                edge_color[:, np.newaxis],
-            ]
-            edge_color = np.concatenate(edge_color, axis=1)
+        edge_color = 0.9 * normalize(edge_color)
+        edge_color = [
+            np.tile(G.plotting["edge_color"][:3], [len(edge_color), 1]),
+            edge_color[:, np.newaxis],
+        ]
+        edge_color = np.concatenate(edge_color, axis=1)
 
     if edge_width is None:
         edge_width = G.plotting["edge_width"]
@@ -594,8 +568,6 @@ def _plot_graph(
             ax=ax,
             title=title,
             cmap=cmap,
-            vertex_alpha=vertex_alpha,
-            edge_alpha=edge_alpha,
         )
     else:
         raise ValueError(f"Unknown backend {backend}.")
@@ -615,8 +587,6 @@ def _plt_plot_graph(
     limits,
     ax,
     cmap,
-    vertex_alpha,
-    edge_alpha,
 ):
     mpl, plt, mplot3d = _import_plt()
 
@@ -639,7 +609,6 @@ def _plt_plot_graph(
                 colors=edge_color,
                 linestyles=G.plotting["edge_style"],
                 zorder=1,
-                alpha=edge_alpha,
             )
         )
 
@@ -650,26 +619,23 @@ def _plt_plot_graph(
     coords_hl = G.coords[highlight]
 
     if G.coords.ndim == 1:
-        ax.plot(G.coords, vertex_color, alpha=vertex_alpha)
+        ax.plot(G.coords, vertex_color, alpha=0.5)
         ax.set_ylim(limits)
         for coord_hl in coords_hl:
             ax.axvline(x=coord_hl, color=G.plotting["highlight_color"], linewidth=2)
 
     else:
-        # Matplotlib warns if given colormapping parameters without data to map.
-        if _is_color(vertex_color):
-            mapping = {}
-        else:
-            mapping = dict(cmap=cmap, vmin=limits[0], vmax=limits[1])
         sc = ax.scatter(
             *G.coords.T,
             c=vertex_color,
             s=vertex_size,
             marker="o",
             linewidths=0,
-            alpha=vertex_alpha,
+            alpha=0.5,
             zorder=2,
-            **mapping,
+            vmin=limits[0],
+            vmax=limits[1],
+            cmap=cmap,
         )
         if np.isscalar(vertex_size):
             size_hl = vertex_size
