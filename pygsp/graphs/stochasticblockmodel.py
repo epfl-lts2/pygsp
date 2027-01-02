@@ -121,25 +121,19 @@ class StochasticBlockModel(Graph):
         if (M < 0).any() or (M > 1).any():
             raise ValueError("Probabilities should be in [0, 1].")
 
-        # TODO: higher memory, lesser computation alternative.
-        # Along the lines of np.random.uniform(size=(N, N)) < p.
-        # Or similar to sparse.random(N, N, p, data_rvs=lambda n: np.ones(n)).
+        classes, blocks = np.asarray(z), np.asarray(M)
 
         while (n_try is None) or (n_try > 0):
-            nb_row, nb_col = 0, 0
-            csr_data, csr_i, csr_j = [], [], []
-            for _ in range(N**2):
-                if nb_row != nb_col or self_loops:
-                    if nb_row >= nb_col or directed:
-                        if rng.uniform() < M[z[nb_row], z[nb_col]]:
-                            csr_data.append(1)
-                            csr_i.append(nb_row)
-                            csr_j.append(nb_col)
-                if nb_row < N - 1:
-                    nb_row += 1
-                else:
-                    nb_row = 0
-                    nb_col += 1
+            csr_i, csr_j = [], []
+            for col in range(N):
+                rows = np.arange(0 if directed else col, N)
+                if not self_loops:
+                    rows = rows[rows != col]
+                proba = blocks[classes[rows], classes[col]]
+                rows = rows[rng.uniform(size=rows.size) < proba]
+                csr_i.extend(rows.tolist())
+                csr_j.extend([col] * rows.size)
+            csr_data = [1] * len(csr_i)
 
             W = sparse.csr_matrix((csr_data, (csr_i, csr_j)), shape=(N, N))
 
