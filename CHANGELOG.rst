@@ -42,6 +42,8 @@ Unreleased
   got self-loops, and lost a neighbor instead.
 * ``NNGraph`` uses the same neighbor search as graph learning, instead of its own.
   Radius graphs are built faster.
+* ``ErdosRenyi`` and ``StochasticBlockModel`` graphs are built faster. A seed gives
+  the same graph as before.
 * Fixed ``NNGraph`` with ``center=False``, which modified the input points, and
   failed if they were integers.
 * Fixed ``Community`` graphs with ``k_neigh``, which had no edges inside the
