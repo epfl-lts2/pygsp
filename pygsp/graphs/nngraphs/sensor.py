@@ -1,9 +1,9 @@
 import numpy as np
 
-from .nngraph import NNGraph  # prevent circular import in Python < 3.5
+from .nearestneighbors import NearestNeighbors
 
 
-class Sensor(NNGraph):
+class Sensor(NearestNeighbors):
     r"""Random sensor graph.
 
     The sensor graph is built by randomly picking ``N`` points on the [0, 1] x
@@ -23,7 +23,7 @@ class Sensor(NNGraph):
     seed : int
         Seed for the random number generator (for reproducible graphs).
     **kwargs :
-        Additional keyword arguments for :class:`NNGraph`.
+        Additional keyword arguments for :class:`NearestNeighbors`.
 
     Notes
     -----
@@ -71,7 +71,7 @@ class Sensor(NNGraph):
             coords = rng.uniform(0, 1, (N, 2))
 
         super().__init__(
-            Xin=coords, k=k, rescale=False, center=False, plotting=plotting, **kwargs
+            coords, k=k, rescale=False, center=False, plotting=plotting, **kwargs
         )
 
     def _get_extra_repr(self):

@@ -1,9 +1,9 @@
 from pygsp import utils
 
-from .nngraph import NNGraph  # prevent circular import in Python < 3.5
+from .nearestneighbors import NearestNeighbors
 
 
-class Bunny(NNGraph):
+class Bunny(NearestNeighbors):
     r"""Stanford bunny (NN-graph).
 
     References
@@ -15,7 +15,7 @@ class Bunny(NNGraph):
     >>> import matplotlib.pyplot as plt
     >>> G = graphs.Bunny()
     >>> G  # doctest: +ELLIPSIS
-    Bunny(n_vertices=2503, n_edges=78292, NNtype=radius, ..., order=0)
+    Bunny(n_vertices=2503, n_edges=78292, radius=0.02, ...)
     >>> fig = plt.figure()
     >>> ax1 = fig.add_subplot(121)
     >>> ax2 = fig.add_subplot(122, projection='3d')
@@ -35,9 +35,8 @@ class Bunny(NNGraph):
         }
 
         super().__init__(
-            Xin=data["bunny"],
-            epsilon=0.02,
-            NNtype="radius",
+            data["bunny"],
+            radius=0.02,
             center=False,
             rescale=False,
             plotting=plotting,

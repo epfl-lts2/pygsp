@@ -596,79 +596,139 @@ def test_subgraph(test_graph, n_vertices=100):
     np.testing.assert_equal(graph.plotting, test_graph.plotting)
 
 
-def test_nngraph(n_vertices=30):
-    rng = np.random.default_rng(42)
-    Xin = rng.normal(size=(n_vertices, 3))
-    dist_types = ["euclidean", "manhattan", "max_dist", "minkowski"]
+def _distances(points, order=2):
+    distances = np.linalg.norm(points[:, np.newaxis] - points, ord=order, axis=2)
+    np.fill_diagonal(distances, np.inf)
+    return distances
 
-    for dist_type in dist_types:
-        # Only p-norms with 1<=p<=infinity permitted.
-        if dist_type != "minkowski":
-            graphs.NNGraph(Xin, NNtype="radius", dist_type=dist_type, epsilon=0.1)
-            graphs.NNGraph(Xin, NNtype="knn", dist_type=dist_type)
 
-        # Distance type unsupported in the C bindings,
-        # use the C++ bindings instead.
-        if dist_type != "max_dist":
-            graphs.NNGraph(Xin, use_flann=True, NNtype="knn", dist_type=dist_type)
+@pytest.mark.parametrize(
+    "metric, order",
+    [
+        ("euclidean", 2),
+        ("manhattan", 1),
+        ("cityblock", 1),
+        ("max_dist", np.inf),
+        ("chebyshev", np.inf),
+        (3, 3),
+    ],
+)
+@pytest.mark.parametrize("k, radius", [(4, None), (None, 0.5), (4, 0.25)])
+def test_nearest_neighbors(rng, k, radius, metric, order):
+    points = rng.uniform(size=(40, 3))
+    params = dict(k=k, radius=radius, metric=metric, center=False, rescale=False)
+    graph = graphs.NearestNeighbors(points, **params)
+
+    distances = _distances(points, order)
+    mask = np.isfinite(distances)
+    if k is not None:
+        mask &= distances <= np.sort(distances, axis=1)[:, [k - 1]]
+    if radius is not None:
+        mask &= distances <= radius
+    scale = distances[mask].mean()
+    expected = np.where(mask, np.exp(-((distances / scale) ** 2)), 0)
+    np.testing.assert_allclose(graph.scale, scale)
+    np.testing.assert_allclose(graph.W.toarray(), (expected + expected.T) / 2)
+
+
+@pytest.mark.parametrize("params", [dict(k=5), dict(radius=0.5), dict(scale=0.2)])
+def test_nearest_neighbors_unit(rng, params):
+    # The unit of the points doesn't matter.
+    points = rng.uniform(size=(40, 3))
+    scaled = {key: v if key == "k" else 1000 * v for key, v in params.items()}
+    expected = graphs.NearestNeighbors(points, rescale=False, **params)
+    graph = graphs.NearestNeighbors(1000 * points, rescale=False, **scaled)
+    np.testing.assert_allclose(graph.W.toarray(), expected.W.toarray())
+
+
+def test_nearest_neighbors_default(rng):
+    points = rng.uniform(size=(40, 3))
+    graph = graphs.NearestNeighbors(points)
+    assert (graph.k, graph.radius) == (10, None)
+    expected = graphs.NearestNeighbors(points, k=10)
+    np.testing.assert_equal(graph.W.toarray(), expected.W.toarray())
+
+
+def test_nearest_neighbors_invalid(rng):
+    points = rng.uniform(size=(20, 3))
+    for params in [
+        dict(k=0),
+        dict(k=20),
+        dict(radius=0),
+        dict(radius=np.nan),
+        dict(radius=1e-9),
+        dict(scale=0),
+        dict(metric="unknown"),
+        dict(metric=0.5),
+        dict(backend="unknown"),
+    ]:
+        with pytest.raises(ValueError):
+            graphs.NearestNeighbors(points, **params)
+    graph = graphs.NearestNeighbors(points, radius=1e-9, scale=1)
+    assert graph.n_edges == 0
 
 
 @pytest.mark.parametrize("center", [True, False])
 @pytest.mark.parametrize("rescale", [True, False])
-def test_nngraph_input_unchanged(rng, center, rescale):
+def test_nearest_neighbors_input_unchanged(rng, center, rescale):
     points = rng.integers(100, size=(30, 3))
-    expected = graphs.NNGraph(points.astype(float), center=center, rescale=rescale)
+    params = dict(center=center, rescale=rescale)
+    expected = graphs.NearestNeighbors(points.astype(float), **params)
     for dtype in [int, float]:
         features = points.astype(dtype)
-        graph = graphs.NNGraph(features, center=center, rescale=rescale)
+        graph = graphs.NearestNeighbors(features, **params)
         np.testing.assert_equal(features, points)
         np.testing.assert_allclose(graph.W.toarray(), expected.W.toarray())
 
 
-@pytest.mark.parametrize("dist_type, p", [("euclidean", 2), ("manhattan", 1)])
-@pytest.mark.parametrize("NNtype", ["knn", "radius"])
-def test_nngraph_weights(rng, NNtype, dist_type, p):
-    points = rng.uniform(size=(40, 3))
-    params = dict(center=False, rescale=False, dist_type=dist_type)
-    graph = graphs.NNGraph(points, NNtype=NNtype, k=4, epsilon=0.5, **params)
-
-    distances = np.linalg.norm(points[:, np.newaxis] - points, ord=p, axis=2)
-    np.fill_diagonal(distances, np.inf)
-    if NNtype == "knn":
-        mask = distances <= np.sort(distances, axis=1)[:, [3]]
-    else:
-        mask = distances <= 0.5
-    sigma = distances[mask].mean()
-    expected = np.where(mask, np.exp(-(distances**2) / sigma), 0)
-    np.testing.assert_allclose(graph.sigma, sigma)
-    np.testing.assert_allclose(graph.W.toarray(), (expected + expected.T) / 2)
-
-
-def test_nngraph_radius_boundary():
-    # Points at a distance of exactly epsilon are neighbors.
+def test_nearest_neighbors_radius_boundary():
+    # Points at a distance of exactly radius are neighbors.
     points = np.arange(12.0)[:, np.newaxis]
-    params = dict(NNtype="radius", center=False, rescale=False)
-    assert graphs.NNGraph(points, epsilon=1, **params).n_edges == 11
-    with pytest.raises(ValueError, match="No neighbors found"):
-        graphs.NNGraph(points, epsilon=0.99, **params)
-    assert graphs.NNGraph(points, epsilon=0.99, sigma=1, **params).n_edges == 0
+    for k in [None, 2]:
+        graph = graphs.NearestNeighbors(
+            points, k=k, radius=1, center=False, rescale=False
+        )
+        assert graph.n_edges == 11
 
 
-def test_nngraph_identical_points(rng):
+def test_nearest_neighbors_identical_points(rng):
     points = rng.uniform(size=(6, 3))
-    params = dict(sigma=1, center=False, rescale=False)
+    params = dict(scale=1, center=False, rescale=False)
 
     # Every point is joined to its twin only.
-    graph = graphs.NNGraph(np.repeat(points, 2, axis=0), k=1, **params)
+    graph = graphs.NearestNeighbors(np.repeat(points, 2, axis=0), k=1, **params)
     expected = np.kron(np.identity(6), [[0, 1], [1, 0]])
     np.testing.assert_allclose(graph.W.toarray(), expected)
 
     # More copies than neighbors: the point itself may not be found.
-    graph = graphs.NNGraph(np.repeat(points, 9, axis=0), k=4, **params)
+    graph = graphs.NearestNeighbors(np.repeat(points, 9, axis=0), k=4, **params)
     W = graph.W.toarray()
     np.testing.assert_equal(W.diagonal(), 0)
     assert ((W > 0).sum(axis=1) >= 4).all()
     np.testing.assert_equal(W * (1 - np.kron(np.identity(6), np.ones((9, 9)))), 0)
+
+
+@pytest.mark.parametrize("sigma", [None, 0.1])
+@pytest.mark.parametrize("NNtype", ["knn", "radius"])
+@pytest.mark.parametrize("dist_type, order", [("manhattan", 1), ("minkowski", 3)])
+def test_nngraph_deprecated(rng, NNtype, sigma, dist_type, order):
+    # Same weights as in previous versions.
+    points = rng.uniform(size=(40, 3))
+    params = dict(NNtype=NNtype, k=4, epsilon=0.5, center=False, rescale=False)
+    params.update(sigma=sigma, dist_type=dist_type, order=order)
+    with pytest.warns(DeprecationWarning, match="NearestNeighbors"):
+        graph = graphs.NNGraph(points, **params)
+
+    distances = _distances(points, order)
+    if NNtype == "knn":
+        mask = distances <= np.sort(distances, axis=1)[:, [3]]
+    else:
+        mask = distances <= 0.5
+    if sigma is None:
+        sigma = distances[mask].mean()
+    expected = np.where(mask, np.exp(-(distances**2) / sigma), 0)
+    np.testing.assert_allclose(graph.sigma, sigma)
+    np.testing.assert_allclose(graph.W.toarray(), (expected + expected.T) / 2)
 
 
 def test_bunny():
@@ -678,6 +738,7 @@ def test_bunny():
 def test_cube():
     graphs.Cube()
     graphs.Cube(nb_dim=2)
+    assert "radius=1.00" in repr(graphs.Cube())
 
 
 def test_sphere():
@@ -687,6 +748,7 @@ def test_sphere():
 def test_twomoons():
     graphs.TwoMoons(moontype="standard")
     graphs.TwoMoons(moontype="synthesized")
+    assert graphs.TwoMoons(k=8).k == 8
 
 
 def test_torus():

@@ -1,14 +1,14 @@
 import numpy as np
 
-from .nngraph import NNGraph  # prevent circular import in Python < 3.5
+from .nearestneighbors import NearestNeighbors
 
 
-class ImgPatches(NNGraph):
+class ImgPatches(NearestNeighbors):
     r"""NN-graph between patches of an image.
 
     Extract a feature vector in the form of a patch for every pixel of an
     image, then construct a nearest-neighbor graph between these feature
-    vectors. The feature matrix, i.e. the patches, can be found in :attr:`Xin`.
+    vectors. The feature matrix, i.e. the patches, can be found in :attr:`patches`.
 
     Parameters
     ----------
@@ -18,7 +18,7 @@ class ImgPatches(NNGraph):
         Dimensions of the patch window. Syntax: (height, width), or (height,),
         in which case width = height.
     kwargs : dict
-        Parameters passed to :class:`NNGraph`.
+        Parameters passed to :class:`NearestNeighbors`.
 
     See Also
     --------
@@ -37,9 +37,9 @@ class ImgPatches(NNGraph):
     >>> from skimage import data, img_as_float
     >>> img = img_as_float(data.camera()[::64, ::64])
     >>> G = graphs.ImgPatches(img, patch_shape=(3, 3))
-    >>> print('{} nodes ({} x {} pixels)'.format(G.Xin.shape[0], *img.shape))
+    >>> print('{} nodes ({} x {} pixels)'.format(G.patches.shape[0], *img.shape))
     64 nodes (8 x 8 pixels)
-    >>> print('{} features per node'.format(G.Xin.shape[1]))
+    >>> print('{} features per node'.format(G.patches.shape[1]))
     9 features per node
     >>> G.set_coordinates(kind='spring', seed=42)
     >>> fig, axes = plt.subplots(1, 2)
@@ -96,6 +96,8 @@ class ImgPatches(NNGraph):
             )
         patches = skimage.util.view_as_windows(img, window_shape=window_shape)
         patches = patches.reshape((h * w, r * c * d))
+
+        self.patches = patches
 
         super().__init__(patches, **kwargs)
 
