@@ -186,6 +186,27 @@ class TestGraphs:
         test_size("vertex_size", G.n_vertices)
         test_size("edge_width", G.n_edges)
 
+    def test_cmap(self):
+        """Test the vertex colormap, and that global state is untouched."""
+        G = graphs.Sensor(20, seed=42)
+        signal = np.arange(G.N)
+        with plt.rc_context({"image.cmap": "gray"}):
+            _, ax = G.plot(signal)
+            assert ax.collections[1].get_cmap().name == "gray"
+            for cmap in ["jet", plt.get_cmap("jet")]:
+                _, ax = G.plot(signal, cmap=cmap)
+                assert ax.collections[1].get_cmap().name == "jet"
+            assert plt.rcParams["image.cmap"] == "gray"
+        with pytest.raises(ValueError):
+            G.plot(signal, cmap="unknown")
+
+    def test_no_colormapping_warning(self, recwarn):
+        """Test that no unused colormapping parameters are passed."""
+        G = graphs.Sensor(20, seed=42)
+        G.plot()
+        G.plot(vertex_color="r", cmap="jet")
+        assert not [w for w in recwarn if "colormapping" in str(w.message)]
+
     def test_show_close(self):
         """Test show and close functionality."""
         G = graphs.Sensor()

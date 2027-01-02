@@ -9,6 +9,7 @@ and this project adheres to `Semantic Versioning <https://semver.org>`_.
 Unreleased
 ----------
 
+* Added plots to the graph multiresolution (Kron pyramid) tutorial.
 * Fixed ``test_laplacian`` for normalized Laplacians on graphs with disconnected
   vertices: the diagonal is now correctly expected to be 0 for isolated vertices
   instead of 1.
@@ -25,6 +26,8 @@ Unreleased
 * Fixed crashes when ``reduction.graph_multiresolution`` runs out of nodes. It now
   raises an error that says how many levels are possible.
 * Fixed ``reduction.kron_reduction`` when only one node is kept.
+* Fixed ``reduction.kron_reduction`` for graphs with large weights. Round-off
+  errors added edges and made the graph directed, so it couldn't be reduced again.
 * Fixed ``reduction.interpolate`` and ``reduction.pyramid_analysis``, which mixed
   up the values of several signals, and changed the shape of a single one.
 * ``reduction.pyramid_synthesis`` recovers the signal with its default
@@ -33,8 +36,12 @@ Unreleased
   changed the type of the Laplacian. ``lmax`` was ``None`` and filters failed.
 * Fixed ``NNGraph`` and ``sparse_distance_matrix()`` for identical points. Nodes
   got self-loops, and lost a neighbor instead.
+* Fixed ``NNGraph`` with ``center=False``, which modified the input points, and
+  failed if they were integers.
 * Fixed ``Community`` graphs with ``k_neigh``, which had no edges inside the
   communities.
+* Fixed ``Ring`` graphs with ``k = N / 2``. The edges between opposite vertices all
+  went to the first vertex instead.
 * Fixed ``test_fourier_basis`` sign flip handling on the first eigenvector
   (``eigsh`` may return the constant eigenvector with a negative sign on
   some platforms), using ``np.abs()`` consistent with line 321.
@@ -42,13 +49,16 @@ Unreleased
   (``QT_OPENGL=software``, ``LIBGL_ALWAYS_SOFTWARE=1``) and disabling
   OpenGL in pyqtgraph (``pg.setConfigOption('useOpenGL', False)``).
   Re-added ``backend="pyqtgraph"`` plotting tests.
-* ``Graph.plot()`` accepts new parameters: ``cmap`` for custom colormaps,
-  ``alphan`` and ``alphav`` for node/edge transparency, and ``edge_weights``
-  for coloring edges by signal weights (PR #147).
+* ``Graph.plot()`` accepts a ``cmap`` parameter to choose the colormap of vertex
+  signals (PR #147).
+* Fixed the matplotlib warning about unused ``vmin`` and ``vmax`` when plotting
+  graphs without a signal (PR #147).
 * Added ``__repr__`` doctest examples to all graph and filter classes,
   showing the output of ``repr()`` for each class (PR #79).
 * Fixed ``LearnedFromSmoothSignals`` with ``verbosity=3``, which raised a
   ``KeyError`` when printing the first iteration.
+* Fixed ``Graph.set_coordinates("community2D")`` for graphs whose ``info`` has
+  ``node_com`` but not ``comm_sizes``, which raised a ``NameError``.
 * Pin pyqtgraph to >=0.14.0 and drop Python 3.8 and 3.9 support
   (requires-python now >=3.10), since pyqtgraph >=0.14.0 requires
   Python >=3.10.

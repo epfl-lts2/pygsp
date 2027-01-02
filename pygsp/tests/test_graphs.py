@@ -545,6 +545,10 @@ def test_set_coordinates(rng):
         G.set_coordinates("community2D")
     G = graphs.Community()
     G.set_coordinates("community2D")
+    # The sizes of the communities are computed if they are missing.
+    expected = G.info.pop("comm_sizes")
+    G.set_coordinates("community2D")
+    np.testing.assert_equal(G.info["comm_sizes"], expected)
     with pytest.raises(ValueError):
         G.set_coordinates("invalid")
 
@@ -611,6 +615,18 @@ def test_nngraph(n_vertices=30):
         # use the C++ bindings instead.
         if dist_type != "max_dist":
             graphs.NNGraph(Xin, use_flann=True, NNtype="knn", dist_type=dist_type)
+
+
+@pytest.mark.parametrize("center", [True, False])
+@pytest.mark.parametrize("rescale", [True, False])
+def test_nngraph_input_unchanged(rng, center, rescale):
+    points = rng.integers(100, size=(30, 3))
+    expected = graphs.NNGraph(points.astype(float), center=center, rescale=rescale)
+    for dtype in [int, float]:
+        features = points.astype(dtype)
+        graph = graphs.NNGraph(features, center=center, rescale=rescale)
+        np.testing.assert_equal(features, points)
+        np.testing.assert_allclose(graph.W.toarray(), expected.W.toarray())
 
 
 def test_nngraph_identical_points(rng):
@@ -706,6 +722,16 @@ def test_ring():
         graphs.Ring(2)
     with pytest.raises(ValueError):
         graphs.Ring(5, k=3)
+
+
+@pytest.mark.parametrize("N, k", [(4, 2), (10, 3), (10, 5), (11, 5), (32, 16)])
+def test_ring_neighbors(N, k):
+    distance = np.abs(np.subtract.outer(np.arange(N), np.arange(N)))
+    distance = np.minimum(distance, N - distance)
+    expected = (distance > 0) & (distance <= k)
+    G = graphs.Ring(N, k=k)
+    np.testing.assert_array_equal(G.W.toarray(), expected)
+    assert not G.is_directed()
 
 
 def test_community():
