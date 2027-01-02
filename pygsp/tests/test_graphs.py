@@ -747,6 +747,9 @@ def test_cube():
 
 def test_sphere():
     graphs.Sphere()
+    for radius in [1, 5]:
+        G = graphs.Sphere(radius=radius, nb_pts=50, seed=42)
+        np.testing.assert_allclose(np.linalg.norm(G.coords, axis=1), radius)
 
 
 def test_twomoons():
