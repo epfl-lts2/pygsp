@@ -451,7 +451,7 @@ def learn_graph_log_degree(Z,
         if verbosity > 3:
             print('iter {:4d}: {:6.4e}   {:6.4e}   {:6.3e}'.format(i, rel_norm_primal, rel_norm_dual, stat['fgh_eval'][i]))
         elif verbosity > 2:
-            print('iter {:4d}: {%6.4e}   {:6.4e}   {:6.3e}'.format(i, rel_norm_primal, rel_norm_dual, stat['fgh_eval'][i]))
+            print('iter {:4d}: {:6.4e}   {:6.4e}   {:6.3e}'.format(i, rel_norm_primal, rel_norm_dual, stat['fgh_eval'][i]))
         elif verbosity > 1:
             print('iter {:4d}: {:6.4e}   {:6.4e}'.format(i, rel_norm_primal, rel_norm_dual))
 
