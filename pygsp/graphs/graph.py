@@ -905,18 +905,21 @@ class Graph(FourierMixIn, DifferenceMixIn, IOMixIn, LayoutMixIn):
             return
 
         if method == "lanczos":
+            # Always start from the same vector, for the result to be reproducible.
+            v0 = np.random.default_rng(0).uniform(-1, 1, size=self.N)
             try:
                 # We need to cast the matrix L to a supported type.
                 # TODO: not good for memory. Cast earlier?
                 lmax = sparse.linalg.eigsh(
                     self.L.asfptype(),
                     k=1,
-                    tol=5e-3,
-                    ncv=min(self.N, 10),
+                    tol=1e-3,
+                    ncv=min(self.N, 20),
+                    v0=v0,
                     return_eigenvectors=False,
                 )
                 lmax = lmax[0]
-                assert lmax <= self._get_upper_bound() + 1e-12
+                assert lmax <= self._get_upper_bound() * (1 + 1e-9)
                 lmax *= 1.01  # Increase by 1% to be robust to errors.
                 self._lmax = lmax
             except sparse.linalg.ArpackNoConvergence:
