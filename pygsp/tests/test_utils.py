@@ -45,3 +45,21 @@ def test_resistance_distance():
     ]:
         R = utils.resistance_distance(G.L)
         assert G.W.multiply(R).sum() / 2 == pytest.approx(G.N - 1)
+
+
+def test_latlon_xyz():
+    """Test conversions between latitude / longitude and 3D coordinates."""
+    rng = np.random.default_rng(42)
+    lat = rng.uniform(-np.pi / 2, np.pi / 2, 100)
+    lon = rng.uniform(0, 2 * np.pi, 100)
+    xyz = np.stack(utils.latlon2xyz(lat, lon))
+    np.testing.assert_allclose(np.linalg.norm(xyz, axis=0), 1)
+    # The radius doesn't matter.
+    for radius in [1, 3]:
+        lat2, lon2 = utils.xyz2latlon(*(radius * xyz))
+        np.testing.assert_allclose(lat2, lat)
+        np.testing.assert_allclose(lon2, lon)
+
+    # Scalars, and longitudes that are rounded to 2 * pi.
+    assert utils.xyz2latlon(0, 0, 1) == (np.pi / 2, 0)
+    assert utils.xyz2latlon(1, -1e-20, 0) == (0, 0)

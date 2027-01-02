@@ -338,3 +338,73 @@ def compute_log_scales(lmin, lmax, Nscales, t1=1, t2=2):
     scale_min = t1 / lmax
     scale_max = t2 / lmin
     return np.exp(np.linspace(np.log(scale_max), np.log(scale_min), Nscales))
+
+
+def latlon2xyz(lat, lon):
+    r"""
+    Convert latitudes and longitudes to 3D coordinates on the unit sphere.
+
+    Parameters
+    ----------
+    lat : array_like
+        Latitudes in [-π/2, π/2].
+    lon : array_like
+        Longitudes.
+
+    Returns
+    -------
+    x, y, z : ndarray
+        3D coordinates.
+
+    See Also
+    --------
+    xyz2latlon : inverse transformation
+
+    Examples
+    --------
+    >>> x, y, z = utils.latlon2xyz([0, np.pi/2], [0, 0])
+    >>> np.stack([x, y, z], axis=1).round(10)
+    array([[1., 0., 0.],
+           [0., 0., 1.]])
+
+    """
+    x = np.cos(lat) * np.cos(lon)
+    y = np.cos(lat) * np.sin(lon)
+    z = np.sin(lat)
+    return x, y, z
+
+
+def xyz2latlon(x, y, z):
+    r"""
+    Convert 3D coordinates to latitudes and longitudes.
+
+    Parameters
+    ----------
+    x, y, z : array_like
+        3D coordinates. They don't have to be on the unit sphere.
+
+    Returns
+    -------
+    lat : ndarray
+        Latitudes in [-π/2, π/2].
+    lon : ndarray
+        Longitudes in [0, 2π[.
+
+    See Also
+    --------
+    latlon2xyz : inverse transformation
+
+    Examples
+    --------
+    >>> lat, lon = utils.xyz2latlon([1, 0, 0], [0, -1, 0], [0, 0, 1])
+    >>> lat / np.pi
+    array([0. , 0. , 0.5])
+    >>> lon / np.pi
+    array([0. , 1.5, 0. ])
+
+    """
+    lat = np.arctan2(z, np.hypot(x, y))
+    lon = np.arctan2(y, x) % (2 * np.pi)
+    # Tiny negative angles are rounded to 2π.
+    lon = np.where(lon == 2 * np.pi, 0, lon)
+    return lat, lon

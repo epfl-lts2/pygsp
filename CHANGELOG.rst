@@ -75,6 +75,12 @@ Unreleased
   (PR #43).
 * Added an example that shows how the Fourier modes capture the structure of a
   graph, with Laplacian eigenmaps and low-rank approximations (PR #76).
+* Added ``SphereEquiangular``, a latitude-longitude grid on the sphere, the layout
+  ``set_coordinates("sphere")``, and ``utils.latlon2xyz`` and
+  ``utils.xyz2latlon`` (PR #55).
+* Added more samplings of the sphere: ``SphereGaussLegendre``,
+  ``SphereIcosahedral``, ``SphereCubed``, and ``SphereHealpix`` (which needs
+  healpy), and a page of documentation about them (PR #55).
 
 0.6.0 (2025-09-11)
 ------------------

@@ -182,6 +182,19 @@ Nearest-neighbors graphs constructed from point clouds
     Sphere
     TwoMoons
 
+Samplings of the sphere
+-----------------------
+
+See :doc:`/background/spherical_samplings` for an introduction.
+
+.. autosummary::
+
+    SphereEquiangular
+    SphereGaussLegendre
+    SphereIcosahedral
+    SphereCubed
+    SphereHealpix
+
 Learning graphs from data
 -------------------------
 
@@ -216,6 +229,11 @@ from .path import Path  # noqa: F401
 from .randomregular import RandomRegular  # noqa: F401
 from .randomring import RandomRing  # noqa: F401
 from .ring import Ring  # noqa: F401
+from .spherecubed import SphereCubed  # noqa: F401
+from .sphereequiangular import SphereEquiangular  # noqa: F401
+from .spheregausslegendre import SphereGaussLegendre  # noqa: F401
+from .spherehealpix import SphereHealpix  # noqa: F401
+from .sphereicosahedral import SphereIcosahedral  # noqa: F401
 from .star import Star  # noqa: F401
 from .stochasticblockmodel import StochasticBlockModel  # noqa: F401
 from .swissroll import SwissRoll  # noqa: F401

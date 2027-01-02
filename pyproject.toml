@@ -43,6 +43,8 @@ dev = [
     "networkx",
     # Construct patch graphs from images
     "scikit-image",
+    # Construct SphereHealpix graphs
+    "healpy",
     # Fallback for nearest neighbors when pyflann is not available
     "scikit-learn",
     # Approximate nearest neighbors for kNN graphs

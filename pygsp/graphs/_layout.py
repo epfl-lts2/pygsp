@@ -2,6 +2,8 @@ from collections import Counter
 
 import numpy as np
 
+from pygsp import utils
+
 
 class LayoutMixIn:
     def set_coordinates(self, kind="spring", seed=None, **kwargs):
@@ -14,14 +16,18 @@ class LayoutMixIn:
             nodes when plotting the graph. Can either pass an array of size Nx2
             or Nx3 to set the coordinates manually or the name of a layout
             algorithm. Available algorithms: community2D, random2D, random3D,
-            ring2D, line1D, spring, laplacian_eigenmap2D, laplacian_eigenmap3D.
-            Default is 'spring'.
+            ring2D, line1D, spring, laplacian_eigenmap2D, laplacian_eigenmap3D,
+            sphere. Default is 'spring'.
+            The layout 'sphere' needs the signals 'lat' and 'lon' (as set by
+            the samplings of the sphere, e.g., :class:`SphereEquiangular`). It shows the longitude and latitude
+            with ``dim=2`` (the default), and the sphere with ``dim=3``.
         seed : int
             Seed for the random number generator when `kind` is `'random'`,
             `'community'`, or `'spring'`.
         kwargs : dict
             Additional parameters to be passed to the Fruchterman-Reingold
-            force-directed algorithm when kind is spring.
+            force-directed algorithm when kind is spring, or `dim` when kind
+            is sphere.
 
         Examples
         --------
@@ -62,6 +68,18 @@ class LayoutMixIn:
 
         elif kind == "spring":
             self.coords = self._fruchterman_reingold(seed=seed, **kwargs)
+
+        elif kind == "sphere":
+            dim = kwargs.get("dim", 2)
+            if "lat" not in self.signals or "lon" not in self.signals:
+                raise ValueError("The graph needs the signals 'lat' and 'lon'.")
+            lat, lon = self.signals["lat"], self.signals["lon"]
+            if dim == 2:
+                self.coords = np.stack([lon, lat], axis=1)
+            elif dim == 3:
+                self.coords = np.stack(utils.latlon2xyz(lat, lon), axis=1)
+            else:
+                raise ValueError("The layout 'sphere' is in 2D or 3D.")
 
         elif kind == "community2D":
             if not hasattr(self, "info") or "node_com" not in self.info:
