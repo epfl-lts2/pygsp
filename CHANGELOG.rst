@@ -47,6 +47,8 @@ Unreleased
   for coloring edges by signal weights (PR #147).
 * Added ``__repr__`` doctest examples to all graph and filter classes,
   showing the output of ``repr()`` for each class (PR #79).
+* Fixed ``LearnedFromSmoothSignals`` with ``verbosity=3``, which raised a
+  ``KeyError`` when printing the first iteration.
 * Pin pyqtgraph to >=0.14.0 and drop Python 3.8 and 3.9 support
   (requires-python now >=3.10), since pyqtgraph >=0.14.0 requires
   Python >=3.10.

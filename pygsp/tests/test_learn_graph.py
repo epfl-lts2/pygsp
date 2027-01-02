@@ -109,6 +109,15 @@ class TestCase(unittest.TestCase):
         learned_W2, _ = learn_graph_log_degree(W*theta2, edge_mask=W>0, verbosity=0)
         assert(np.sum(np.abs(learned_W2.todense()-learned_W))/np.sum(np.abs(learned_W))<3e-3)
         
+    def test_learn_graph_log_degree_verbosity(self):
+        """Test that every level of verbosity can be printed."""
+        X = np.random.RandomState(42).normal(size=(20, 5))
+        Z = distanz(X.transpose())**2
+        expected, _ = learn_graph_log_degree(Z, verbosity=0)
+        for verbosity in range(1, 5):
+            W, _ = learn_graph_log_degree(Z, verbosity=verbosity)
+            np.testing.assert_equal(W, expected)
+
     def test_learned_from_smooth_signals_basic(self):
         """Test LearnedFromSmoothSignals graph construction."""
         np.random.seed(42)
